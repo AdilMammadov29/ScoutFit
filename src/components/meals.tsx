@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Loader2,
   Utensils,
+  Flame,
 } from "lucide-react";
 
 interface BesinOgun {
@@ -30,7 +31,7 @@ interface TarananUrunBilgi {
   prot100: number;
   carb100: number;
   fat100: number;
-  tahmini?: boolean; // Veritabanında besin değeri yoksa yapay zeka tahmini
+  tahmini?: boolean;
 }
 
 export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
@@ -38,7 +39,6 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
   const ekleOgunler = useOgun((s) => s.ekleOgunler);
   const silOgun = useOgun((s) => s.silOgun);
 
-  // useOgun formatını UI formatına çevir
   const ogunler: BesinOgun[] = useMemo(
     () =>
       hamOgunler.map((o) => ({
@@ -74,23 +74,18 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
   const [yeniYag, setYeniYag] = useState("");
   const [ogunTipi, setOgunTipi] = useState<"Kahvaltı" | "Öğle" | "Akşam" | "Ara Öğün">("Kahvaltı");
 
-  // AI Analiz Durumu
   const [aiGirdi, setAiGirdi] = useState("");
   const [aiYukleniyor, setAiYukleniyor] = useState(false);
   const [aiMesaj, setAiMesaj] = useState<string | null>(null);
 
-  // Kamera & Barkod Durumu
   const [kameraAcik, setKameraAcik] = useState(false);
   const [barkodYukleniyor, setBarkodYukleniyor] = useState(false);
   const [kameraHata, setKameraHata] = useState<string | null>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
 
-  // Barkod Porsiyon Doğrulama Modalı
   const [tarananUrun, setTarananUrun] = useState<TarananUrunBilgi | null>(null);
   const [girilenGram, setGirilenGram] = useState<number>(100);
 
-
-  // Kamerayı güvenli şekilde kapat
   const kamerayiDurdur = () => {
     if (scannerRef.current) {
       try {
@@ -106,7 +101,6 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
     setKameraAcik(false);
   };
 
-  // Kamera Başlatma
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
 
@@ -181,7 +175,7 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
           console.error("Kamera hatası:", err);
           setKameraHata(
             err?.message ||
-              "Kamera açılamadı. Ayarlar → ScoutFit → İzinler → Kamera açık olsun."
+              "Kamera açılamadı. Tarayıcı veya uygulama kamera izinlerini kontrol edin."
           );
         }
       }, 600);
@@ -201,7 +195,6 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
     };
   }, [kameraAcik]);
 
-  // OpenFoodFacts API
   const barkodlaUrunGetir = async (barkod: string) => {
     setBarkodYukleniyor(true);
     setKameraHata(null);
@@ -229,7 +222,6 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
         let carb = say("carbohydrates_100g", "carbohydrates");
         let fat = say("fat_100g", "fat");
 
-        // Kalori: önce kcal alanları, yoksa kJ'den çevir, o da yoksa makrolardan hesapla
         let cal = say("energy-kcal_100g", "energy-kcal", "energy-kcal_value");
         if (!cal) {
           const kj = say("energy-kj_100g", "energy_100g", "energy-kj");
@@ -239,7 +231,6 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
 
         let tahmini = false;
         if (!cal && !prot && !carb && !fat) {
-          // Veritabanında hiç besin değeri yok: yapay zekadan 100 g için tahmin iste
           try {
             const marka = prod.brands ? `${String(prod.brands).split(",")[0]} ` : "";
             const t = await aiYemekAnalizEt(`100 gram ${marka}${ad}`);
@@ -248,15 +239,11 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
             carb = t.karbonhidrat ?? t.karb ?? 0;
             fat = t.yag;
             tahmini = cal > 0;
-          } catch {
-            /* tahmin alınamazsa aşağıdaki uyarı gösterilir */
-          }
+          } catch {}
         }
 
         if (!cal) {
-          setKameraHata(
-            `"${ad}" bulundu ama besin değeri yok. Elle ekleyebilirsin.`
-          );
+          setKameraHata(`"${ad}" bulundu ancak besin değeri içermiyor.`);
           return;
         }
 
@@ -275,10 +262,10 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
         });
         setGirilenGram(varsayilanGram);
       } else {
-        setKameraHata(`Barkod (${barkod}) bulundu ancak ürün listesinde yok.`);
+        setKameraHata(`Barkod (${barkod}) veritabanında bulunamadı.`);
       }
     } catch {
-      setKameraHata("Ürün aranırken ağ hatası oluştu.");
+      setKameraHata("Ürün taranırken bağlantı hatası oluştu.");
     } finally {
       setBarkodYukleniyor(false);
     }
@@ -365,14 +352,16 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
   };
 
   return (
-    <div className="space-y-6 pb-12 font-sans">
+    <div className="space-y-5 pb-16 font-sans text-neutral-900 dark:text-neutral-100">
       {/* Üst Başlık & Barkod Butonu */}
-      <div className="flex items-center justify-between border-b border-line pb-4">
+      <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-3.5">
         <div>
-          <span className="text-[13px] font-medium text-muted block">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 block">
             Beslenme & Makro
           </span>
-          <h1 className="font-serif text-2xl font-bold text-ink">Öğün Günlüğü</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50 mt-0.5">
+            Öğün Günlüğü
+          </h1>
         </div>
 
         <button
@@ -381,55 +370,66 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
             setKameraHata(null);
             setKameraAcik(true);
           }}
-          className="flex min-h-[44px] items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13px] font-medium text-ink hover:border-muted/40 transition-colors duration-150 active:scale-95"
+          className="flex min-h-[38px] items-center gap-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors active:scale-95 shadow-sm"
         >
-          <Camera className="w-4 h-4 text-muted" />
+          <Camera className="w-3.5 h-3.5 text-neutral-400" />
           <span>Barkod Tara</span>
         </button>
       </div>
 
-      {/* Günlük Makro Özeti */}
-      <div className="rounded-xl border border-line bg-surface p-5">
-        <span className="text-[13px] text-muted block leading-none">Bugün Alınan</span>
-        <div className="mt-2 flex items-baseline justify-between">
-          <div>
-            <span className="font-serif text-3xl font-bold text-ink">
-              {toplamKalori.toLocaleString()}
-            </span>
-            <span className="text-[13px] text-muted"> kcal</span>
+      {/* Günlük Makro Özeti Kartı */}
+      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm">
+        <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800/80 pb-3">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500">
+              <Utensils className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider block">
+                Bugün Alınan
+              </span>
+              <div className="flex items-baseline gap-1 mt-0.5">
+                <span className="text-2xl font-bold tabular-nums text-neutral-900 dark:text-neutral-50">
+                  {toplamKalori.toLocaleString()}
+                </span>
+                <span className="text-xs font-medium text-neutral-400">kcal</span>
+              </div>
+            </div>
           </div>
         </div>
 
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl border border-line bg-paper/60 p-3">
-            <span className="text-[12px] text-muted block">Protein</span>
-            <div className="mt-1 font-serif text-base font-bold text-ink">
-              {toplamProtein} g
+          <div className="rounded-xl bg-neutral-50 dark:bg-neutral-800/50 p-2.5 border border-neutral-100 dark:border-neutral-800/50">
+            <span className="text-[11px] font-medium text-neutral-400 block">Protein</span>
+            <div className="mt-1 text-sm font-bold tabular-nums text-neutral-800 dark:text-neutral-200">
+              {toplamProtein} <span className="text-[11px] font-normal text-neutral-400">g</span>
             </div>
           </div>
-          <div className="rounded-xl border border-line bg-paper/60 p-3">
-            <span className="text-[12px] text-muted block">Karb</span>
-            <div className="mt-1 font-serif text-base font-bold text-ink">
-              {toplamKarb} g
+          <div className="rounded-xl bg-neutral-50 dark:bg-neutral-800/50 p-2.5 border border-neutral-100 dark:border-neutral-800/50">
+            <span className="text-[11px] font-medium text-neutral-400 block">Karb</span>
+            <div className="mt-1 text-sm font-bold tabular-nums text-neutral-800 dark:text-neutral-200">
+              {toplamKarb} <span className="text-[11px] font-normal text-neutral-400">g</span>
             </div>
           </div>
-          <div className="rounded-xl border border-line bg-paper/60 p-3">
-            <span className="text-[12px] text-muted block">Yağ</span>
-            <div className="mt-1 font-serif text-base font-bold text-ink">
-              {toplamYag} g
+          <div className="rounded-xl bg-neutral-50 dark:bg-neutral-800/50 p-2.5 border border-neutral-100 dark:border-neutral-800/50">
+            <span className="text-[11px] font-medium text-neutral-400 block">Yağ</span>
+            <div className="mt-1 text-sm font-bold tabular-nums text-neutral-800 dark:text-neutral-200">
+              {toplamYag} <span className="text-[11px] font-normal text-neutral-400">g</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Yemek Ekle Alanı */}
-      <div className="rounded-xl border border-line bg-surface p-5">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="font-serif text-base font-bold text-ink">Yemek Ekle</h2>
+      {/* Yemek Ekle Kartı */}
+      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold text-neutral-900 dark:text-neutral-50">
+            Yemek Ekle
+          </h2>
           <select
             value={ogunTipi}
             onChange={(e) => setOgunTipi(e.target.value as any)}
-            className="rounded-lg border border-line bg-paper px-2.5 py-1.5 text-[13px] text-ink outline-none transition-colors focus:border-muted/60"
+            className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 px-3 py-1.5 text-xs text-neutral-900 dark:text-neutral-100 outline-none focus:border-emerald-500"
           >
             <option value="Kahvaltı">Kahvaltı</option>
             <option value="Öğle">Öğle</option>
@@ -437,8 +437,8 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
             <option value="Ara Öğün">Ara Öğün</option>
           </select>
         </div>
-        <p className="text-[13px] text-muted leading-relaxed mb-4">
-          Tükettiğin besini porsiyonuyla yaz; besin değerleri hesaplanarak listene kaydedilsin:
+        <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
+          Tükettiğin besini porsiyonuyla yaz; besin değerleri hesaplanarak kaydedilsin.
         </p>
 
         <div className="flex gap-2">
@@ -448,17 +448,17 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
             value={aiGirdi}
             onChange={(e) => setAiGirdi(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleAiAnalizVeKaydet()}
-            className="flex-1 rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[14px] text-ink outline-none placeholder:text-muted/60 transition-colors focus:border-muted/60"
+            className="flex-1 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 px-3.5 py-2 text-xs text-neutral-900 dark:text-neutral-100 outline-none placeholder:text-neutral-400 focus:border-emerald-500 transition-colors"
           />
           <button
             type="button"
             onClick={handleAiAnalizVeKaydet}
             disabled={aiYukleniyor || !aiGirdi.trim()}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-pine px-4 py-2.5 text-[13px] font-medium text-paper transition-opacity hover:opacity-95 disabled:opacity-40 active:scale-95 whitespace-nowrap"
+            className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-600 dark:bg-emerald-500 px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-40 active:scale-95 whitespace-nowrap"
           >
             {aiYukleniyor ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 <span>Hesaplanıyor...</span>
               </>
             ) : (
@@ -468,30 +468,30 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
         </div>
 
         {aiMesaj && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-line bg-paper/60 p-3 text-[13px] text-ink">
+          <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 p-2.5 text-xs text-neutral-800 dark:text-neutral-200">
             {aiMesaj.startsWith("Bağlantı hatası") ? (
-              <AlertCircle className="w-4 h-4 text-clay shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
             ) : (
-              <CheckCircle2 className="w-4 h-4 text-pine shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
             )}
             <span className="leading-snug">{aiMesaj}</span>
           </div>
         )}
       </div>
 
-      {/* Manuel Ekleme (Akordeon) */}
-      <details className="group rounded-xl border border-line bg-surface p-4">
-        <summary className="cursor-pointer text-[13px] font-medium text-muted list-none flex items-center justify-between">
+      {/* Manuel Ekleme Akordeon */}
+      <details className="group rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 shadow-sm">
+        <summary className="cursor-pointer text-xs font-semibold text-neutral-500 dark:text-neutral-400 list-none flex items-center justify-between">
           <span>İsteğe Bağlı: Elle Manuel Değer Girmek İstersen</span>
-          <ChevronDown className="w-4 h-4 text-muted transition-transform duration-200 group-open:rotate-180" />
+          <ChevronDown className="w-3.5 h-3.5 text-neutral-400 transition-transform duration-200 group-open:rotate-180" />
         </summary>
-        <form onSubmit={manuelOgunEkle} className="mt-4 space-y-3 pt-3 border-t border-line">
+        <form onSubmit={manuelOgunEkle} className="mt-3.5 space-y-2.5 pt-3 border-t border-neutral-100 dark:border-neutral-800/80">
           <input
             type="text"
             placeholder="Besin Adı"
             value={yeniAd}
             onChange={(e) => setYeniAd(e.target.value)}
-            className="w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[14px] text-ink outline-none focus:border-muted/60"
+            className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 px-3.5 py-2 text-xs text-neutral-900 dark:text-neutral-100 outline-none focus:border-emerald-500"
           />
           <div className="grid grid-cols-4 gap-2">
             <input
@@ -499,33 +499,33 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
               placeholder="kcal"
               value={yeniKalori}
               onChange={(e) => setYeniKalori(e.target.value)}
-              className="rounded-xl border border-line bg-paper p-2.5 text-center text-[13px] text-ink outline-none focus:border-muted/60"
+              className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 p-2 text-center text-xs text-neutral-900 dark:text-neutral-100 outline-none focus:border-emerald-500"
             />
             <input
               type="number"
               placeholder="Prot (g)"
               value={yeniProtein}
               onChange={(e) => setYeniProtein(e.target.value)}
-              className="rounded-xl border border-line bg-paper p-2.5 text-center text-[13px] text-ink outline-none focus:border-muted/60"
+              className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 p-2 text-center text-xs text-neutral-900 dark:text-neutral-100 outline-none focus:border-emerald-500"
             />
             <input
               type="number"
               placeholder="Karb (g)"
               value={yeniKarb}
               onChange={(e) => setYeniKarb(e.target.value)}
-              className="rounded-xl border border-line bg-paper p-2.5 text-center text-[13px] text-ink outline-none focus:border-muted/60"
+              className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 p-2 text-center text-xs text-neutral-900 dark:text-neutral-100 outline-none focus:border-emerald-500"
             />
             <input
               type="number"
               placeholder="Yağ (g)"
               value={yeniYag}
               onChange={(e) => setYeniYag(e.target.value)}
-              className="rounded-xl border border-line bg-paper p-2.5 text-center text-[13px] text-ink outline-none focus:border-muted/60"
+              className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 p-2 text-center text-xs text-neutral-900 dark:text-neutral-100 outline-none focus:border-emerald-500"
             />
           </div>
           <button
             type="submit"
-            className="w-full min-h-[44px] rounded-xl border border-line bg-paper py-2.5 text-[13px] font-medium text-ink hover:border-muted/40 transition-colors"
+            className="w-full min-h-[38px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 py-2 text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors"
           >
             Manuel Ekle
           </button>
@@ -533,25 +533,29 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
       </details>
 
       {/* Öğün Listesi */}
-      <div className="rounded-xl border border-line bg-surface p-5">
-        <h2 className="font-serif text-base font-bold text-ink mb-3">Bugünkü Öğünler</h2>
+      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm">
+        <h2 className="text-base font-bold text-neutral-900 dark:text-neutral-50 mb-3">
+          Bugünkü Öğünler
+        </h2>
         {ogunler.length === 0 ? (
-          <p className="text-[13px] text-muted py-6 text-center">
+          <p className="text-xs text-neutral-400 py-6 text-center">
             Henüz kayıt yok. Yukarıya ne yediğini yazıp ekleyebilirsin.
           </p>
         ) : (
-          <div className="divide-y divide-line">
+          <div className="divide-y divide-neutral-100 dark:divide-neutral-800/80">
             {ogunler.map((item) => (
-              <div key={item.id} className="py-3 flex items-center justify-between">
+              <div key={item.id} className="py-2.5 flex items-center justify-between">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md border border-line bg-paper px-2 py-0.5 text-[11px] font-medium text-muted">
+                    <span className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-500">
                       {item.ogunTipi}
                     </span>
-                    <span className="text-[14px] font-semibold text-ink">{item.ad}</span>
+                    <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                      {item.ad}
+                    </span>
                   </div>
-                  <div className="mt-1 flex items-center gap-2 text-[12px] text-muted">
-                    <span className="font-medium text-ink">{item.kalori} kcal</span>
+                  <div className="mt-1 flex items-center gap-1.5 text-[11px] text-neutral-400">
+                    <span className="font-semibold text-amber-600 dark:text-amber-400">{item.kalori} kcal</span>
                     <span>·</span>
                     <span>P: {item.protein}g</span>
                     <span>·</span>
@@ -563,10 +567,10 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
                 <button
                   type="button"
                   onClick={() => silOgun(item.id)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-clay hover:bg-paper transition-colors"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 hover:text-rose-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
                   aria-label="Öğünü sil"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               </div>
             ))}
@@ -577,21 +581,20 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
       {/* Barkod Gramaj Ayar Modalı */}
       {tarananUrun && (
         <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-5 shadow-lg">
-            <div className="flex items-center justify-between border-b border-line pb-3">
+          <div className="w-full max-w-sm rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-xl">
+            <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800 pb-3">
               <div>
-                <span className="text-[12px] text-muted block">Barkod Bulundu</span>
-                <h3 className="font-serif text-base font-bold text-ink mt-0.5">{tarananUrun.ad}</h3>
-                {tarananUrun.tahmini && (
-                  <span className="text-[11px] text-muted block mt-0.5">
-                    Besin değeri veritabanında yok, yapay zeka tahmini (100 g)
-                  </span>
-                )}
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 block">
+                  Barkod Bulundu
+                </span>
+                <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-50 mt-0.5">
+                  {tarananUrun.ad}
+                </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setTarananUrun(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-paper border border-line text-muted hover:text-ink transition-colors"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -599,42 +602,41 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
 
             <div className="mt-4 space-y-4">
               <div>
-                <label className="text-[13px] text-muted block mb-1.5">Tükettiğin Miktar (Gram):</label>
+                <label className="text-xs text-neutral-400 block mb-1">Tükettiğin Miktar (Gram):</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
                     min={1}
                     value={girilenGram}
                     onChange={(e) => setGirilenGram(Math.max(1, Number(e.target.value) || 0))}
-                    className="flex-1 rounded-xl border border-line bg-paper p-2.5 text-center font-serif text-lg font-bold text-ink outline-none focus:border-muted/60"
+                    className="flex-1 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 p-2 text-center text-base font-bold text-neutral-900 dark:text-neutral-50 outline-none focus:border-emerald-500"
                   />
-                  <span className="text-[13px] text-muted">gram</span>
+                  <span className="text-xs text-neutral-400">gram</span>
                 </div>
               </div>
 
-              {/* Anlık Hesaplanan Değerler */}
-              <div className="grid grid-cols-4 gap-2 rounded-xl border border-line bg-paper/60 p-3 text-center">
+              <div className="grid grid-cols-4 gap-1.5 rounded-xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 p-2.5 text-center">
                 <div>
-                  <span className="text-[11px] text-muted block">Kalori</span>
-                  <span className="font-serif text-xs font-bold text-ink">
+                  <span className="text-[10px] text-neutral-400 block">Kalori</span>
+                  <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
                     {Math.round(tarananUrun.cal100 * ((girilenGram || 0) / 100))}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[11px] text-muted block">Prot</span>
-                  <span className="font-serif text-xs font-bold text-ink">
+                  <span className="text-[10px] text-neutral-400 block">Prot</span>
+                  <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
                     {Math.round(tarananUrun.prot100 * ((girilenGram || 0) / 100))}g
                   </span>
                 </div>
                 <div>
-                  <span className="text-[11px] text-muted block">Karb</span>
-                  <span className="font-serif text-xs font-bold text-ink">
+                  <span className="text-[10px] text-neutral-400 block">Karb</span>
+                  <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
                     {Math.round(tarananUrun.carb100 * ((girilenGram || 0) / 100))}g
                   </span>
                 </div>
                 <div>
-                  <span className="text-[11px] text-muted block">Yağ</span>
-                  <span className="font-serif text-xs font-bold text-ink">
+                  <span className="text-[10px] text-neutral-400 block">Yağ</span>
+                  <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
                     {Math.round(tarananUrun.fat100 * ((girilenGram || 0) / 100))}g
                   </span>
                 </div>
@@ -643,7 +645,7 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
               <button
                 type="button"
                 onClick={tarananUrunuOnaylaVeEkle}
-                className="w-full min-h-[44px] rounded-xl bg-pine py-3 text-[13px] font-medium text-paper transition-opacity hover:opacity-95 active:scale-95"
+                className="w-full min-h-[40px] rounded-xl bg-emerald-600 dark:bg-emerald-500 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 active:scale-[0.99]"
               >
                 {girilenGram}g Olarak Listeme Ekle
               </button>
@@ -655,16 +657,16 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
       {/* Kamera Modalı */}
       {kameraAcik && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-5 shadow-lg overflow-hidden">
-            <div className="flex items-center justify-between border-b border-line pb-3 mb-3">
+          <div className="w-full max-w-sm rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800 pb-3 mb-3">
               <div>
-                <h3 className="font-serif text-base font-bold text-ink">Barkodu Hizala</h3>
-                <p className="text-[12px] text-muted">Kamerayı ürün barkoduna tutun</p>
+                <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-50">Barkodu Hizala</h3>
+                <p className="text-[11px] text-neutral-400">Kamerayı ürün barkoduna tutun</p>
               </div>
               <button
                 type="button"
                 onClick={kamerayiDurdur}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-paper border border-line text-muted hover:text-ink transition-colors"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -674,10 +676,10 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
               <div
                 id="kamera-okuyucu-alani"
                 className="w-full"
-                style={{ height: "280px", minHeight: "280px" }}
+                style={{ height: "260px", minHeight: "260px" }}
               />
               {barkodYukleniyor && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-paper text-[13px] font-medium">
+                <div className="absolute inset-0 flex items-center justify-center bg-black/70 text-white text-xs font-medium">
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />
                   Ürün aranıyor...
                 </div>
@@ -685,13 +687,13 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
             </div>
 
             {kameraHata && (
-              <p className="mt-3 text-center text-[12px] text-clay">{kameraHata}</p>
+              <p className="mt-2.5 text-center text-xs text-rose-500">{kameraHata}</p>
             )}
 
             <button
               type="button"
               onClick={kamerayiDurdur}
-              className="mt-4 w-full min-h-[44px] rounded-xl border border-line bg-paper py-2.5 text-[13px] font-medium text-muted hover:text-ink transition-colors"
+              className="mt-3.5 w-full min-h-[38px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 py-2 text-xs font-semibold text-neutral-600 dark:text-neutral-300 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors"
             >
               Taramayı İptal Et
             </button>

@@ -17,25 +17,88 @@ import { SettingsModal } from "./settingsModal";
 
 export type Section = "today" | "train" | "meals" | "profile" | "coach" | "goal";
 
+const SEKMELER = [
+  { id: "today", label: "Bugün", Icon: CalendarDays },
+  { id: "train", label: "Antrenman", Icon: Dumbbell },
+  { id: "meals", label: "Beslenme", Icon: UtensilsCrossed },
+  { id: "coach", label: "Koç", Icon: MessageSquare },
+  { id: "profile", label: "Profil", Icon: User },
+] as const;
+
 export function Shell() {
   const [activeTab, setActiveTab] = useState<Section>("today");
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-paper text-ink flex flex-col font-sans selection:bg-pine selection:text-paper">
-      {/* ÜST BAR (Status Bar çakışmasını kesin engelleyen güvenli boşluk) */}
-      <header className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur-md pt-10 sm:pt-4 px-5 pb-3 transition-colors">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex flex-col md:flex-row font-sans selection:bg-neutral-800 selection:text-white transition-colors duration-300">
+      {/* 1. MASAÜSTÜ SIDEBAR */}
+      <aside className="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 z-50 border-r border-neutral-200/80 dark:border-neutral-800/80 bg-white/70 dark:bg-neutral-950/70 backdrop-blur-xl p-5">
+        <div className="flex items-center gap-2.5 px-2 py-1">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 font-bold text-xs tracking-tight shadow-sm transition-transform duration-200 hover:scale-105">
+            SF
+          </div>
+          <div>
+            <span className="text-sm font-bold tracking-tight text-neutral-900 dark:text-neutral-50 block leading-none">
+              ScoutFit
+            </span>
+            <span className="text-[10px] text-neutral-400 dark:text-neutral-500 block mt-1 leading-none font-mono">
+              v2.4
+            </span>
+          </div>
+        </div>
+
+        {/* Masaüstü Navigasyon Butonları */}
+        <nav className="mt-8 flex-1 space-y-1">
+          {SEKMELER.map(({ id, label, Icon }) => {
+            const isActive = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id as Section)}
+                className={`group relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all duration-200 ease-out active:scale-[0.98] ${
+                  isActive
+                    ? "bg-neutral-200/70 dark:bg-neutral-800/80 text-neutral-900 dark:text-neutral-50 shadow-sm"
+                    : "text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100/70 dark:hover:bg-neutral-900/60 hover:text-neutral-900 dark:hover:text-neutral-200"
+                }`}
+              >
+                <Icon
+                  className={`w-4 h-4 transition-transform duration-200 group-hover:scale-110 ${
+                    isActive ? "stroke-[2.2] scale-105" : "stroke-[1.8]"
+                  }`}
+                />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Masaüstü Ayarlar */}
+        <div className="border-t border-neutral-200/60 dark:border-neutral-800/60 pt-3">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100/70 dark:hover:bg-neutral-900/60 hover:text-neutral-900 dark:hover:text-neutral-200 transition-all duration-200 ease-out active:scale-[0.98]"
+          >
+            <Settings className="w-4 h-4 transition-transform duration-200 hover:rotate-45" />
+            <span>Ayarlar</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* 2. MOBİL ÜST BAR */}
+      <header className="md:hidden sticky top-0 z-40 border-b border-neutral-200/80 dark:border-neutral-800/80 bg-white/80 dark:bg-neutral-950/80 backdrop-blur-xl pt-10 sm:pt-4 px-5 pb-3 transition-colors duration-300">
         <div className="mx-auto flex max-w-lg items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-pine text-paper font-serif font-bold text-sm shadow-sm">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 font-bold text-xs tracking-tight shadow-sm">
               SF
             </div>
             <div>
-              <span className="font-serif text-lg font-bold tracking-tight text-ink block leading-none">
+              <span className="text-sm font-bold tracking-tight text-neutral-900 dark:text-neutral-50 block leading-none">
                 ScoutFit
               </span>
-              <span className="text-[11px] text-muted block mt-0.5 leading-none">
-                Antrenman & Beslenme Günlüğü
+              <span className="text-[10px] text-neutral-400 dark:text-neutral-500 block mt-1 leading-none font-mono">
+                Antrenman & Beslenme
               </span>
             </div>
           </div>
@@ -43,7 +106,7 @@ export function Shell() {
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface text-muted hover:text-ink hover:border-muted/40 transition-colors"
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900 text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 transition-all duration-200 active:scale-95 shadow-sm"
             aria-label="Ayarlar"
           >
             <Settings className="w-4 h-4" />
@@ -51,60 +114,56 @@ export function Shell() {
         </div>
       </header>
 
-      {/* ANA İÇERİK (Alt çubuğun içeriği örtmemesi için alt padding) */}
-      <main className="flex-1 px-4 pt-4 pb-28 mx-auto w-full max-w-lg">
-        {activeTab === "today" && <TodayView git={setActiveTab} />}
-        {activeTab === "train" && <TrainView />}
-        {activeTab === "meals" && <MealsView git={setActiveTab} />}
-        {activeTab === "profile" && <ProfilView git={setActiveTab} />}
-        {activeTab === "coach" && <CoachView />}
-        {activeTab === "goal" && <GoalView />}
-      </main>
+      {/* 3. ANA İÇERİK ALANI (Yumuşak Sayfa Geçişi) */}
+      <div className="flex-1 md:pl-60 flex flex-col min-w-0">
+        <main className="flex-1 px-4 py-5 md:px-8 md:py-8 mx-auto w-full max-w-5xl pb-24 md:pb-12">
+          {/* Her sekme değişiminde akıcı ve yumuşak fade-in efekti */}
+          <div
+            key={activeTab}
+            className="animate-in fade-in slide-in-from-bottom-2 duration-300 ease-out fill-mode-forwards"
+          >
+            {activeTab === "today" && <TodayView git={setActiveTab} />}
+            {activeTab === "train" && <TrainView />}
+            {activeTab === "meals" && <MealsView git={setActiveTab} />}
+            {activeTab === "profile" && <ProfilView git={setActiveTab} />}
+            {activeTab === "coach" && <CoachView />}
+            {activeTab === "goal" && <GoalView />}
+          </div>
+        </main>
+      </div>
 
-      {/* KOÇ BUTONU (Yüzen Eylem Butonu) */}
-      {activeTab !== "coach" && (
-        <button
-          type="button"
-          onClick={() => setActiveTab("coach")}
-          className="fixed right-5 bottom-24 z-40 flex items-center gap-2 rounded-full bg-pine px-4 py-2.5 text-[13px] font-medium text-paper shadow-lg hover:opacity-95 active:scale-95 transition-all"
-        >
-          <MessageSquare className="w-4 h-4" />
-          <span>Koç</span>
-        </button>
-      )}
-
-      {/* ALT GEZİNME ÇUBUĞU */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-line bg-paper/95 backdrop-blur-md pb-6 pt-2 px-3">
+      {/* 4. MOBİL ALT GEZİNME ÇUBUĞU (İpeksi Dokunuşlu) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-neutral-200/80 dark:border-neutral-800/80 bg-white/85 dark:bg-neutral-950/85 backdrop-blur-xl pb-5 pt-2 px-2">
         <div className="mx-auto flex max-w-lg items-center justify-around">
-          {[
-            { id: "today", label: "Bugün", Icon: CalendarDays },
-            { id: "train", label: "Antrenman", Icon: Dumbbell },
-            { id: "meals", label: "Beslenme", Icon: UtensilsCrossed },
-            { id: "profile", label: "Profil", Icon: User },
-          ].map(({ id, label, Icon }) => {
+          {SEKMELER.map(({ id, label, Icon }) => {
             const isActive = activeTab === id;
             return (
               <button
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id as Section)}
-                className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-1 transition-colors ${
-                  isActive ? "text-pine font-medium" : "text-muted hover:text-ink"
+                className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-1 transition-all duration-200 ease-out active:scale-90 ${
+                  isActive
+                    ? "text-neutral-950 dark:text-neutral-50 font-semibold"
+                    : "text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300"
                 }`}
               >
-                <Icon className={`w-5 h-5 ${isActive ? "stroke-[2.2]" : "stroke-[1.6]"}`} />
-                <span className="text-[11px] leading-none">{label}</span>
+                <Icon
+                  className={`w-5 h-5 transition-transform duration-200 ${
+                    isActive ? "stroke-[2.2] scale-110" : "stroke-[1.6]"
+                  }`}
+                />
+                <span className="text-[10px] tracking-tight leading-none">{label}</span>
               </button>
             );
           })}
         </div>
       </nav>
 
-      {/* AYARLAR PENCERESİ */}
+      {/* AYARLAR MODALI */}
       <SettingsModal acik={settingsOpen} kapat={() => setSettingsOpen(false)} />
     </div>
   );
 }
 
-// Router'daki ScoutApp import uyumluluğu için alias
 export { Shell as ScoutApp };

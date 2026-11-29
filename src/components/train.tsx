@@ -4,6 +4,8 @@ import { useFit } from "@/lib/store";
 import { useActivity } from "@/lib/activityStore";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
+import { ExerciseSetTracker } from "./exerciseSetTracker";
+import { FatigueLoggerModal } from "./fatigueLoggerModal";
 import {
   Dumbbell,
   Footprints,
@@ -19,7 +21,8 @@ import {
   X,
   Timer,
   Route,
-  Flame, // Kalori ikonu eklendi
+  Flame,
+  Activity,
 } from "lucide-react";
 
 function tarihKisa(iso: string) {
@@ -37,7 +40,7 @@ interface SetSatiri {
   agirlikKg: string;
 }
 
-function TakipEkrani() {
+function TakipEkrani({ onAntrenmanBitti }: { onAntrenmanBitti?: () => void }) {
   const isNative = Capacitor.isNativePlatform();
   const { bugunAdim, aktifAntrenman, antrenmanBaslat, antrenmanBitir, antrenmanIptal } = useActivity();
   const ekle = useFit((s) => s.ekleAntrenman);
@@ -91,8 +94,6 @@ function TakipEkrani() {
 
   const anlikMesafeKm = Number(((anlikAdim * adimBoyuMetre) / 1000).toFixed(2));
   
-  // Kalori Hesaplaması
-  // Yürüyüş için yaklaşık MET tabanlı: km × kilo × 0.6
   const anlikKalori = profil?.kilo 
     ? Math.round(anlikMesafeKm * profil.kilo * 0.6) 
     : Math.round(anlikAdim * 0.04);
@@ -114,6 +115,7 @@ function TakipEkrani() {
         hareketler: `Pedometre Takibi: ${sonuc.adim.toLocaleString("tr-TR")} adım · ${sonuc.mesafeKm} km · ${anlikKalori} kcal`,
         sureDk: Math.min(240, Math.max(1, sonuc.sureDk)),
       });
+      if (onAntrenmanBitti) onAntrenmanBitti();
     }
   };
 
@@ -127,75 +129,75 @@ function TakipEkrani() {
   return (
     <div className="space-y-4">
       {!isNative && (
-        <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 text-[13px] text-muted">
-          <AlertCircle className="h-5 w-5 shrink-0 text-clay" />
+        <div className="flex items-center gap-2.5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 p-3.5 text-xs text-neutral-500">
+          <AlertCircle className="h-4 w-4 shrink-0 text-amber-500" />
           <span>Donanım adım sayacı yalnızca mobil cihazlarda aktiftir.</span>
         </div>
       )}
 
       {aktifAntrenman?.aktif ? (
-        <div className="rounded-xl border border-line bg-surface p-5 space-y-6">
-          <div className="flex items-center justify-between border-b border-line pb-4">
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 space-y-5 shadow-sm">
+          <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800/80 pb-3.5">
             <div>
-              <span className="text-[11px] font-medium uppercase tracking-wider text-muted block">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 block">
                 Devam Eden Takip
               </span>
-              <h3 className="font-serif text-lg font-bold text-ink">
+              <h3 className="text-base font-bold text-neutral-900 dark:text-neutral-50 mt-0.5">
                 {aktifAntrenman.bolge}
               </h3>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-pine/10 text-pine">
-              <Footprints className="h-5 w-5" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <Footprints className="h-4 w-4" />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 text-center">
-            <div className="rounded-xl border border-line/60 bg-paper/50 p-3">
-              <div className="flex items-center justify-center gap-1 text-[11px] text-muted mb-1">
+          <div className="grid grid-cols-2 gap-2 text-center">
+            <div className="rounded-xl bg-neutral-50 dark:bg-neutral-800/50 p-3 border border-neutral-100 dark:border-neutral-800/50">
+              <div className="flex items-center justify-center gap-1 text-[11px] text-neutral-400 mb-1">
                 <Timer className="h-3.5 w-3.5" />
                 <span>Süre</span>
               </div>
-              <span className="font-mono text-lg font-bold text-ink">
+              <span className="font-mono text-base font-bold text-neutral-900 dark:text-neutral-100">
                 {formatSure(gecenSaniye)}
               </span>
             </div>
 
-            <div className="rounded-xl border border-line/60 bg-paper/50 p-3">
-              <div className="flex items-center justify-center gap-1 text-[11px] text-muted mb-1">
+            <div className="rounded-xl bg-neutral-50 dark:bg-neutral-800/50 p-3 border border-neutral-100 dark:border-neutral-800/50">
+              <div className="flex items-center justify-center gap-1 text-[11px] text-neutral-400 mb-1">
                 <Footprints className="h-3.5 w-3.5" />
                 <span>Adım</span>
               </div>
-              <span className="font-mono text-lg font-bold text-ink">
+              <span className="font-mono text-base font-bold text-neutral-900 dark:text-neutral-100">
                 {anlikAdim.toLocaleString("tr-TR")}
               </span>
             </div>
 
-            <div className="rounded-xl border border-line/60 bg-paper/50 p-3">
-              <div className="flex items-center justify-center gap-1 text-[11px] text-muted mb-1">
+            <div className="rounded-xl bg-neutral-50 dark:bg-neutral-800/50 p-3 border border-neutral-100 dark:border-neutral-800/50">
+              <div className="flex items-center justify-center gap-1 text-[11px] text-neutral-400 mb-1">
                 <Route className="h-3.5 w-3.5" />
                 <span>Mesafe</span>
               </div>
-              <span className="font-mono text-lg font-bold text-ink">
-                {anlikMesafeKm} <span className="text-[11px] font-normal text-muted">km</span>
+              <span className="font-mono text-base font-bold text-neutral-900 dark:text-neutral-100">
+                {anlikMesafeKm} <span className="text-[11px] font-normal text-neutral-400">km</span>
               </span>
             </div>
 
-            <div className="rounded-xl border border-line/60 bg-paper/50 p-3">
-              <div className="flex items-center justify-center gap-1 text-[11px] text-muted mb-1">
-                <Flame className="h-3.5 w-3.5 text-clay" />
+            <div className="rounded-xl bg-neutral-50 dark:bg-neutral-800/50 p-3 border border-neutral-100 dark:border-neutral-800/50">
+              <div className="flex items-center justify-center gap-1 text-[11px] text-neutral-400 mb-1">
+                <Flame className="h-3.5 w-3.5 text-rose-500" />
                 <span>Kalori</span>
               </div>
-              <span className="font-mono text-lg font-bold text-ink">
-                {anlikKalori} <span className="text-[11px] font-normal text-muted">kcal</span>
+              <span className="font-mono text-base font-bold text-neutral-900 dark:text-neutral-100">
+                {anlikKalori} <span className="text-[11px] font-normal text-neutral-400">kcal</span>
               </span>
             </div>
           </div>
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex gap-2.5 pt-1">
             <button
               type="button"
               onClick={handleIptal}
-              className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-[13px] font-medium text-clay hover:bg-clay/5 transition-colors"
+              className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-4 py-2 text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-colors"
             >
               <X className="h-4 w-4" />
               <span>İptal</span>
@@ -203,32 +205,32 @@ function TakipEkrani() {
             <button
               type="button"
               onClick={handleBitir}
-              className="flex min-h-[44px] flex-2 items-center justify-center gap-2 rounded-xl bg-pine px-4 py-2.5 text-[13px] font-medium text-paper hover:opacity-95 transition-opacity"
+              className="flex min-h-[42px] flex-2 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 dark:bg-emerald-500 px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95"
             >
-              <Square className="h-4 w-4 fill-current" />
+              <Square className="h-3.5 w-3.5 fill-current" />
               <span>Bitir</span>
             </button>
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-line bg-surface p-5 space-y-5">
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 space-y-4 shadow-sm">
           <div>
-            <h3 className="font-serif text-base font-bold text-ink">
+            <h3 className="text-base font-bold text-neutral-900 dark:text-neutral-50">
               Adım Sayar ile Antrenman
             </h3>
-            <p className="mt-1 text-[13px] text-muted leading-relaxed">
-              Telefonun donanım pedometresi ile arka planda kesintisiz adım ve süre takibi yapın.
+            <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
+              Telefonun pedometresi ile arka planda kesintisiz adım ve süre takibi yapın.
             </p>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-[12px] font-medium text-muted block">
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider block">
               Aktivite Türü
             </label>
             <select
               value={secilenAktivite}
               onChange={(e) => setSecilenAktivite(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-line bg-paper px-3 text-[14px] text-ink focus:outline-none focus:border-pine"
+              className="w-full min-h-[42px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 px-3 text-xs text-neutral-900 dark:text-neutral-100 outline-none focus:border-emerald-500"
             >
               <option value="Açık Hava Yürüyüşü">Açık Hava Yürüyüşü</option>
               <option value="Koşu Bandı">Koşu Bandı / Yürüyüş</option>
@@ -240,9 +242,9 @@ function TakipEkrani() {
           <button
             type="button"
             onClick={() => antrenmanBaslat(secilenAktivite)}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-pine px-4 py-3 text-[14px] font-medium text-paper hover:opacity-95 active:scale-[0.99] transition-all"
+            className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 dark:bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-white transition-all active:scale-[0.99]"
           >
-            <Play className="h-4 w-4 fill-current" />
+            <Play className="h-3.5 w-3.5 fill-current" />
             <span>Antrenmanı Başlat</span>
           </button>
         </div>
@@ -259,6 +261,7 @@ export function TrainView() {
   const temizle = useFit((s) => s.temizleAntrenman);
   const aktifAntrenman = useActivity((s) => s.aktifAntrenman);
 
+  const [yorgunlukModalAcik, setYorgunlukModalAcik] = useState(false);
   const [sekme, setSekme] = useState<"kayit" | "program" | "takip">(() =>
     aktifAntrenman?.aktif ? "takip" : "kayit"
   );
@@ -363,6 +366,9 @@ export function TrainView() {
     setSure("45");
     setHata("");
     setNot("Antrenman kaydı eklendi.");
+
+    // Antrenman kaydedildiğinde otomatik yorgunluk geribildirim modalını aç
+    setYorgunlukModalAcik(true);
   }
 
   function programEkle() {
@@ -379,73 +385,111 @@ export function TrainView() {
   }
 
   return (
-    <div className="space-y-6 pb-12 font-sans">
-      <div className="border-b border-line pb-4">
-        <span className="text-[13px] font-medium text-muted block">
-          Antrenman & Takip
-        </span>
-        <h1 className="font-serif text-2xl font-bold text-ink">Antrenman</h1>
-        <p className="mt-1 text-[13px] text-muted">
-          Set, tekrar ve ağırlık takibi yap, hazır programları uygula veya adım sayar ile antrenman başlat.
-        </p>
+    <div className="space-y-5 pb-16 font-sans text-neutral-900 dark:text-neutral-100">
+      {/* Üst Başlık */}
+      <div className="border-b border-neutral-200 dark:border-neutral-800 pb-3.5 flex items-center justify-between">
+        <div>
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 block">
+            Antrenman & Takip
+          </span>
+          <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50 mt-0.5">
+            Antrenman
+          </h1>
+          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+            Set, tekrar ve ağırlık takibi yap, program uygula veya adım sayar ile başlat.
+          </p>
+        </div>
+
+        {/* Hızlı Yorgunluk Bildirimi Butonu */}
+        <button
+          type="button"
+          onClick={() => setYorgunlukModalAcik(true)}
+          className="flex items-center gap-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:border-neutral-400 transition-colors shadow-2xs"
+          title="Yorgunluk Durumu Kaydet"
+        >
+          <Activity className="w-3.5 h-3.5 text-emerald-500" />
+          <span>Yorgunluk Bildir</span>
+        </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1">
+      {/* Segment Kontrolü */}
+      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-neutral-100 dark:bg-neutral-800/80 p-1 border border-neutral-200/60 dark:border-neutral-700/50">
         {(
           [
             ["kayit", "Kayıtlar", Dumbbell],
             ["program", "Programlar", BookOpen],
             ["takip", "Takip", Footprints],
           ] as const
-        ).map(([id, ad, Icon]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => {
-              setSekme(id);
-              setNot("");
-            }}
-            className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium transition-colors duration-150 ${
-              sekme === id
-                ? "bg-pine text-paper"
-                : "text-muted hover:text-ink hover:bg-paper/40"
-            }`}
-          >
-            <Icon className="w-4 h-4 shrink-0" />
-            <span className="truncate">{ad}</span>
-          </button>
-        ))}
+        ).map(([id, ad, Icon]) => {
+          const aktif = sekme === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setSekme(id);
+                setNot("");
+              }}
+              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-all ${
+                aktif
+                  ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-50 shadow-sm"
+                  : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{ad}</span>
+            </button>
+          );
+        })}
       </div>
 
       {not && (
-        <div className="flex items-center gap-2 rounded-xl border border-line bg-surface p-3 text-[13px] text-ink">
-          <CheckCircle2 className="w-4 h-4 text-pine shrink-0" />
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{not}</span>
         </div>
       )}
 
       {sekme === "takip" ? (
-        <TakipEkrani />
+        <TakipEkrani onAntrenmanBitti={() => setYorgunlukModalAcik(true)} />
       ) : sekme === "kayit" ? (
-        <div className="space-y-6">
-          <div className="rounded-xl border border-line bg-surface p-5">
-            <h2 className="font-serif text-lg font-bold text-ink mb-4">Yeni Antrenman Kaydı</h2>
+        <div className="space-y-5">
+          {/* Ghost Weights ile Hızlı Set Takip Kartı */}
+          <div className="space-y-2">
+            <span className="text-[11px] font-mono text-neutral-400 uppercase tracking-wider block">
+              Geçmiş Ağırlık Hafızası (Ghost Weights)
+            </span>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ExerciseSetTracker egzersizAdi="Bench Press" onKaydedildi={() => setNot("Bench Press kaydedildi.")} />
+              <ExerciseSetTracker egzersizAdi="Squat" onKaydedildi={() => setNot("Squat kaydedildi.")} />
+            </div>
+          </div>
+
+          {/* Yeni Kayıt Kartı */}
+          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm space-y-4">
+            <h2 className="text-base font-bold text-neutral-900 dark:text-neutral-50">
+              Yeni Antrenman Kaydı
+            </h2>
 
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-[13px] text-muted block mb-1">Bölge / Split</label>
+                  <label className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider block mb-1">
+                    Bölge / Split
+                  </label>
                   <input
-                    className="w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[14px] text-ink outline-none placeholder:text-muted/60 transition-colors focus:border-muted/60"
+                    className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 px-3.5 py-2 text-xs text-neutral-900 dark:text-neutral-100 outline-none placeholder:text-neutral-400 focus:border-emerald-500 transition-colors"
                     value={bolge}
                     placeholder="Göğüs & Biceps, Bacak, Sırt…"
                     onChange={(e) => setBolge(e.target.value)}
                   />
                 </div>
                 <div>
-                  <label className="text-[13px] text-muted block mb-1">Süre (dk)</label>
+                  <label className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider block mb-1">
+                    Süre (dk)
+                  </label>
                   <input
-                    className="w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[14px] text-ink outline-none placeholder:text-muted/60 transition-colors focus:border-muted/60"
+                    className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 px-3.5 py-2 text-xs text-neutral-900 dark:text-neutral-100 outline-none placeholder:text-neutral-400 focus:border-emerald-500 transition-colors"
                     inputMode="numeric"
                     value={sure}
                     onChange={(e) => setSure(e.target.value)}
@@ -453,18 +497,17 @@ export function TrainView() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between border-b border-line pb-2.5 pt-1">
-                <span className="text-[13px] font-medium text-muted">
-                  Kayıt Formatı
-                </span>
-                <div className="flex gap-1.5">
+              {/* Format Seçimi */}
+              <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800/80 pb-2.5 pt-1">
+                <span className="text-xs font-medium text-neutral-400">Kayıt Formatı</span>
+                <div className="flex gap-1 rounded-lg bg-neutral-100 dark:bg-neutral-800 p-0.5">
                   <button
                     type="button"
                     onClick={() => setGirisTipi("detayli")}
-                    className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-all ${
                       girisTipi === "detayli"
-                        ? "bg-pine text-paper"
-                        : "bg-paper text-muted hover:text-ink border border-line"
+                        ? "bg-white dark:bg-neutral-700 text-neutral-900 dark:text-neutral-50 shadow-sm"
+                        : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
                     }`}
                   >
                     Set / Tekrar / Kg
@@ -472,10 +515,10 @@ export function TrainView() {
                   <button
                     type="button"
                     onClick={() => setGirisTipi("serbest")}
-                    className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-all ${
                       girisTipi === "serbest"
-                        ? "bg-pine text-paper"
-                        : "bg-paper text-muted hover:text-ink border border-line"
+                        ? "bg-white dark:bg-neutral-700 text-neutral-900 dark:text-neutral-50 shadow-sm"
+                        : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
                     }`}
                   >
                     Serbest Not
@@ -485,57 +528,51 @@ export function TrainView() {
 
               {girisTipi === "detayli" ? (
                 <div className="space-y-3">
-                  <div className="space-y-2.5">
+                  <div className="space-y-2">
                     {setler.map((item, index) => (
                       <div
                         key={item.id}
-                        className="rounded-xl border border-line bg-paper/60 p-3 flex flex-col sm:flex-row sm:items-center gap-2.5"
+                        className="rounded-xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 p-2.5 flex flex-col sm:flex-row sm:items-center gap-2"
                       >
-                        <span className="text-[12px] font-medium text-muted w-6">
+                        <span className="text-[11px] font-semibold text-neutral-400 w-5">
                           #{index + 1}
                         </span>
                         <input
                           type="text"
-                          placeholder="Hareket (örn: Bench Press)"
+                          placeholder="Hareket (örn: Incline Bench)"
                           value={item.hareketAdi}
                           onChange={(e) => setGuncelle(item.id, "hareketAdi", e.target.value)}
-                          className="flex-1 rounded-lg border border-line bg-paper px-3 py-2 text-[13px] text-ink outline-none placeholder:text-muted/60 focus:border-muted/60"
+                          className="flex-1 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs text-neutral-900 dark:text-neutral-100 outline-none placeholder:text-neutral-400 focus:border-emerald-500"
                         />
-                        <div className="grid grid-cols-3 gap-2 sm:w-60">
+                        <div className="grid grid-cols-3 gap-1.5 sm:w-56">
                           <div>
-                            <span className="text-[11px] text-muted block mb-0.5">
-                              Set
-                            </span>
+                            <span className="text-[10px] text-neutral-400 block mb-0.5 text-center">Set</span>
                             <input
                               type="number"
                               min="1"
                               value={item.setSayisi}
                               onChange={(e) => setGuncelle(item.id, "setSayisi", e.target.value)}
-                              className="w-full rounded-lg border border-line bg-paper p-2 text-center text-[13px] text-ink outline-none focus:border-muted/60"
+                              className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-1.5 text-center text-xs text-neutral-900 dark:text-neutral-100 outline-none focus:border-emerald-500"
                             />
                           </div>
                           <div>
-                            <span className="text-[11px] text-muted block mb-0.5">
-                              Tekrar
-                            </span>
+                            <span className="text-[10px] text-neutral-400 block mb-0.5 text-center">Tekrar</span>
                             <input
                               type="number"
                               min="1"
                               value={item.tekrarSayisi}
                               onChange={(e) => setGuncelle(item.id, "tekrarSayisi", e.target.value)}
-                              className="w-full rounded-lg border border-line bg-paper p-2 text-center text-[13px] text-ink outline-none focus:border-muted/60"
+                              className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-1.5 text-center text-xs text-neutral-900 dark:text-neutral-100 outline-none focus:border-emerald-500"
                             />
                           </div>
                           <div>
-                            <span className="text-[11px] text-muted block mb-0.5">
-                              Kg
-                            </span>
+                            <span className="text-[10px] text-neutral-400 block mb-0.5 text-center">Kg</span>
                             <input
                               type="number"
                               step="0.5"
                               value={item.agirlikKg}
                               onChange={(e) => setGuncelle(item.id, "agirlikKg", e.target.value)}
-                              className="w-full rounded-lg border border-line bg-paper p-2 text-center text-[13px] text-ink outline-none focus:border-muted/60"
+                              className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-1.5 text-center text-xs text-neutral-900 dark:text-neutral-100 outline-none focus:border-emerald-500"
                             />
                           </div>
                         </div>
@@ -543,10 +580,10 @@ export function TrainView() {
                           <button
                             type="button"
                             onClick={() => setSil(item.id)}
-                            className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-clay hover:bg-paper transition-colors"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 hover:text-rose-500 hover:bg-neutral-200/50 dark:hover:bg-neutral-700/50 transition-colors self-end sm:self-center"
                             title="Hareketi Sil"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>
@@ -557,24 +594,26 @@ export function TrainView() {
                     <button
                       type="button"
                       onClick={yeniSetEkle}
-                      className="flex items-center gap-1 text-[13px] font-medium text-pine hover:underline"
+                      className="flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
                     >
-                      <Plus className="w-4 h-4" />
+                      <Plus className="w-3.5 h-3.5" />
                       <span>Hareket Ekle</span>
                     </button>
                     {toplamHacimKg > 0 && (
-                      <span className="font-serif text-sm font-semibold text-pine">
-                        Toplam Hacim: {toplamHacimKg.toLocaleString()} kg
+                      <span className="text-xs font-semibold tabular-nums text-neutral-500 dark:text-neutral-400">
+                        Toplam: {toplamHacimKg.toLocaleString()} kg
                       </span>
                     )}
                   </div>
                 </div>
               ) : (
                 <div>
-                  <label className="text-[13px] text-muted block mb-1">Hareketler</label>
+                  <label className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider block mb-1">
+                    Hareketler
+                  </label>
                   <textarea
                     rows={4}
-                    className="w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[14px] text-ink outline-none placeholder:text-muted/60 focus:border-muted/60"
+                    className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 px-3.5 py-2 text-xs text-neutral-900 dark:text-neutral-100 outline-none placeholder:text-neutral-400 focus:border-emerald-500"
                     value={hareketler}
                     placeholder={"Her satıra bir hareket\nBench press 4×8 @ 80kg"}
                     onChange={(e) => setHareketler(e.target.value)}
@@ -583,7 +622,7 @@ export function TrainView() {
               )}
 
               {hata && (
-                <div className="flex items-center gap-2 rounded-xl border border-clay/30 bg-clay/5 p-3 text-[13px] text-clay">
+                <div className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/5 p-3 text-xs text-rose-500">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{hata}</span>
                 </div>
@@ -592,39 +631,42 @@ export function TrainView() {
               <button
                 type="button"
                 onClick={kaydet}
-                className="w-full min-h-[44px] rounded-xl bg-pine py-3 text-[13px] font-medium text-paper transition-opacity hover:opacity-95 active:scale-95"
+                className="w-full min-h-[42px] rounded-xl bg-emerald-600 dark:bg-emerald-500 py-2.5 text-xs font-semibold text-white transition-opacity hover:opacity-95 active:scale-[0.99]"
               >
-                Kaydet
+                Kaydet & Yorgunluk Gir
               </button>
             </div>
           </div>
 
-          <div className="rounded-xl border border-line bg-surface p-5">
-            <h2 className="font-serif text-lg font-bold text-ink mb-3">Antrenman Geçmişi</h2>
+          {/* Antrenman Geçmişi */}
+          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm">
+            <h2 className="text-base font-bold text-neutral-900 dark:text-neutral-50 mb-3">
+              Antrenman Geçmişi
+            </h2>
             {antrenmanlar.length === 0 ? (
-              <p className="py-6 text-center text-[13px] text-muted">Henüz kayıt yok.</p>
+              <p className="py-6 text-center text-xs text-neutral-400">Henüz kayıt yok.</p>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-neutral-100 dark:divide-neutral-800/80">
                 {antrenmanlar.slice(0, 15).map((a) => (
-                  <li key={a.id} className="py-3.5">
+                  <li key={a.id} className="py-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-[14px] font-semibold text-ink">{a.bolge}</p>
-                        <p className="mt-0.5 text-[12px] text-muted flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5" />
+                        <p className="text-xs font-bold text-neutral-900 dark:text-neutral-100">{a.bolge}</p>
+                        <p className="mt-0.5 text-[11px] text-neutral-400 flex items-center gap-1.5">
+                          <Clock className="w-3 h-3" />
                           <span>{tarihKisa(a.tarih)} · {a.sureDk} dk</span>
                         </p>
-                        <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-ink/90">
+                        <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
                           {a.hareketler}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => sil(a.id)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-clay hover:bg-paper transition-colors shrink-0"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 hover:text-rose-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0"
                         title="Kaydı Sil"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </li>
@@ -633,11 +675,11 @@ export function TrainView() {
             )}
 
             {antrenmanlar.length > 0 && (
-              <div className="border-t border-line mt-3 pt-3">
+              <div className="border-t border-neutral-100 dark:border-neutral-800/80 mt-3 pt-3">
                 {onay ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-paper/60 p-3 border border-line">
-                    <p className="text-[13px] text-ink">Tüm kayıtlar silinsin mi?</p>
-                    <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-neutral-50 dark:bg-neutral-800/50 p-2.5 border border-neutral-200 dark:border-neutral-700">
+                    <p className="text-xs text-neutral-700 dark:text-neutral-300">Tüm kayıtlar silinsin mi?</p>
+                    <div className="flex gap-1.5">
                       <button
                         type="button"
                         onClick={() => {
@@ -645,14 +687,14 @@ export function TrainView() {
                           setOnay(false);
                           setNot("Geçmiş temizlendi.");
                         }}
-                        className="rounded-lg bg-clay px-3 py-1.5 text-[12px] font-medium text-paper"
+                        className="rounded-lg bg-rose-500 px-3 py-1 text-xs font-semibold text-white"
                       >
                         Sil
                       </button>
                       <button
                         type="button"
                         onClick={() => setOnay(false)}
-                        className="rounded-lg border border-line bg-paper px-3 py-1.5 text-[12px] font-medium text-ink"
+                        className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 py-1 text-xs font-semibold text-neutral-700 dark:text-neutral-300"
                       >
                         Vazgeç
                       </button>
@@ -662,7 +704,7 @@ export function TrainView() {
                   <button
                     type="button"
                     onClick={() => setOnay(true)}
-                    className="text-[12px] text-muted hover:text-clay transition-colors"
+                    className="text-xs text-neutral-400 hover:text-rose-500 transition-colors"
                   >
                     Tümünü sil
                   </button>
@@ -672,36 +714,37 @@ export function TrainView() {
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
+        /* Programlar Kartları */
+        <div className="space-y-2.5">
           {PROGRAMLAR.map((p) => {
             const acik = p.id === secili;
             return (
-              <section key={p.id} className="rounded-xl border border-line bg-surface overflow-hidden">
+              <section key={p.id} className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-sm">
                 <button
                   type="button"
                   onClick={() => setSecili(acik ? null : p.id)}
-                  className="flex w-full items-start justify-between gap-4 px-5 py-4 text-left hover:bg-paper/40 transition-colors"
+                  className="flex w-full items-start justify-between gap-4 px-4 py-3.5 text-left hover:bg-neutral-50 dark:hover:bg-neutral-800/40 transition-colors"
                 >
                   <div>
-                    <span className="block font-serif text-base font-bold text-ink">{p.ad}</span>
-                    <span className="mt-1 block text-[13px] text-muted">{p.ozet}</span>
+                    <span className="block text-sm font-bold text-neutral-900 dark:text-neutral-50">{p.ad}</span>
+                    <span className="mt-0.5 block text-xs text-neutral-400">{p.ozet}</span>
                   </div>
-                  <div className="flex items-center gap-1 text-[13px] text-muted shrink-0 pt-0.5">
+                  <div className="flex items-center gap-1 text-xs text-neutral-400 shrink-0 pt-0.5">
                     <span>{acik ? "Kapat" : "İncele"}</span>
-                    <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${acik ? "rotate-180" : ""}`} />
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${acik ? "rotate-180" : ""}`} />
                   </div>
                 </button>
                 {acik && (
-                  <div className="border-t border-line px-5 pb-5 pt-2 bg-paper/40">
-                    <ol className="divide-y divide-line mb-4">
+                  <div className="border-t border-neutral-100 dark:border-neutral-800 px-4 pb-4 pt-2 bg-neutral-50/50 dark:bg-neutral-800/30">
+                    <ol className="divide-y divide-neutral-150 dark:divide-neutral-800 mb-3">
                       {p.gunler.map((g) => (
-                        <li key={g.bolge} className="py-3">
-                          <p className="text-[14px] font-semibold text-ink">{g.bolge}</p>
-                          <p className="mt-0.5 text-[12px] text-muted">{g.sureDk} dk</p>
-                          <ul className="mt-2 space-y-1">
+                        <li key={g.bolge} className="py-2.5">
+                          <p className="text-xs font-bold text-neutral-900 dark:text-neutral-100">{g.bolge}</p>
+                          <p className="text-[11px] text-neutral-400">{g.sureDk} dk</p>
+                          <ul className="mt-1.5 space-y-1">
                             {g.hareketler.map((h) => (
-                              <li key={h} className="text-[13px] text-ink/90 flex items-center gap-2">
-                                <span className="h-1.5 w-1.5 rounded-full bg-pine shrink-0" />
+                              <li key={h} className="text-xs text-neutral-600 dark:text-neutral-300 flex items-center gap-2">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
                                 <span>{h}</span>
                               </li>
                             ))}
@@ -712,7 +755,7 @@ export function TrainView() {
                     <button
                       type="button"
                       onClick={programEkle}
-                      className="w-full min-h-[44px] rounded-xl bg-pine py-2.5 text-[13px] font-medium text-paper transition-opacity hover:opacity-95 active:scale-95"
+                      className="w-full min-h-[40px] rounded-xl bg-emerald-600 dark:bg-emerald-500 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 active:scale-[0.99]"
                     >
                       Kayıtlara ekle
                     </button>
@@ -723,6 +766,12 @@ export function TrainView() {
           })}
         </div>
       )}
+
+      {/* ANTRENMAN SONRASI YORGUNLUK / RPE MODALI */}
+      <FatigueLoggerModal
+        acik={yorgunlukModalAcik}
+        onKapat={() => setYorgunlukModalAcik(false)}
+      />
     </div>
   );
 }

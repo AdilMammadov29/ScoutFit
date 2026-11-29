@@ -1,6 +1,13 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Profil } from "@/lib/engine";
+import type { Profil as TemelProfil } from "@/lib/engine";
+
+// Profil tipini metabolik kalibrasyon, telafi ve kilo geçmişiyle genişletiyoruz
+export type Profil = TemelProfil & {
+  hedefKalori?: number;
+  gunlukKalori?: number;
+  kiloGecmisi?: Array<{ id?: string; kilo: number; tarih: string }>;
+};
 
 export type Antrenman = {
   id: string;
@@ -8,6 +15,7 @@ export type Antrenman = {
   hareketler: string;
   sureDk: number;
   tarih: string;
+  yakilanKalori?: number;
 };
 
 export type Mesaj = {
@@ -21,6 +29,7 @@ export type Ogun = {
   id: string;
   isim: string;
   kalori: number;
+  protein?: number;
   tarih: string;
 };
 
@@ -28,6 +37,7 @@ type Taslak = {
   bolge: string;
   hareketler: string;
   sureDk: number;
+  yakilanKalori?: number;
 };
 
 type FitState = {
@@ -36,6 +46,8 @@ type FitState = {
   sohbet: Mesaj[];
   ogunler: Ogun[];
   kaydetProfil: (profil: Profil) => void;
+  profilGuncelle: (profil: Profil) => void;
+  setProfil: (profil: Profil) => void;
   ekleAntrenman: (taslak: Taslak) => void;
   ekleProgram: (gunler: Taslak[]) => void;
   silAntrenman: (id: string) => void;
@@ -89,6 +101,8 @@ export const useFit = create<FitState>()(
       sohbet: [],
       ogunler: [],
       kaydetProfil: (profil) => set({ profil }),
+      profilGuncelle: (profil) => set({ profil }),
+      setProfil: (profil) => set({ profil }),
       ekleAntrenman: (taslak) =>
         set((s) => ({
           antrenmanlar: [damgala(taslak), ...s.antrenmanlar].slice(0, 80),

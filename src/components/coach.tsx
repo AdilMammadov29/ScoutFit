@@ -1,8 +1,10 @@
-import { useState, useRef, useEffect, type KeyboardEvent } from "react";
+import { useState, useRef, useEffect, useMemo, type KeyboardEvent } from "react";
 import { profildenHesap } from "../lib/engine";
 import { useFit } from "../lib/store";
+import { useOgun } from "../lib/ogun";
 import { useActivity } from "../lib/activityStore";
 import { useDiet } from "../lib/nutritionStore";
+import { useIntelligence } from "../lib/intelligenceStore";
 import { sendAIChatRequest } from "@/services/ai/client";
 import {
   Mic,
@@ -26,22 +28,93 @@ const HIZLI_SORULAR = [
   "Antrenman hacmimi artırmalı mıyım?",
 ];
 
+/**
+ * Harici paket kurmadan Markdown etiketlerini (##, **, -) temiz HTML öğelerine çevirir
+ */
+function FormatliKocMesaji({ icerik }: { icerik: string }) {
+  const satirlar = icerik.split("\n");
+
+  return (
+    <div className="space-y-2 text-[14px] leading-relaxed text-neutral-800 dark:text-neutral-200">
+      {satirlar.map((satir, idx) => {
+        const kirpilmis = satir.trim();
+        if (!kirpilmis) return <div key={idx} className="h-1" />;
+
+        // ## Başlık kontrolü
+        if (kirpilmis.startsWith("## ")) {
+          return (
+            <h3 key={idx} className="text-base font-bold text-neutral-900 dark:text-neutral-50 pt-1">
+              {kirpilmis.replace(/^##\s+/, "")}
+            </h3>
+          );
+        }
+
+        // - Liste maddesi kontrolü
+        const listeMaddesi = kirpilmis.startsWith("- ") || kirpilmis.startsWith("* ");
+        const anaMetin = listeMaddesi ? kirpilmis.replace(/^[-*]\s+/, "") : kirpilmis;
+
+        // **kalın** metinleri ayrıştırma
+        const parcalar = anaMetin.split(/(\*\*[^*]+\*\*)/g).map((parca, pIdx) => {
+          if (parca.startsWith("**") && parca.endsWith("**")) {
+            return (
+              <strong key={pIdx} className="font-semibold text-neutral-900 dark:text-neutral-50">
+                {parca.slice(2, -2)}
+              </strong>
+            );
+          }
+          return parca;
+        });
+
+        if (listeMaddesi) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="text-emerald-600 dark:text-emerald-400 font-bold shrink-0">•</span>
+              <span>{parcalar}</span>
+            </div>
+          );
+        }
+
+        return <p key={idx}>{parcalar}</p>;
+      })}
+    </div>
+  );
+}
+
 export function CoachView() {
   const profil = useFit((s) => s.profil);
   const antrenmanlar = useFit((s) => s.antrenmanlar);
   const sohbet = useFit((s) => s.sohbet);
   const ekleMesaj = useFit((s) => s.ekleMesaj);
-  const h = profil ? profildenHesap(profil) : null;
+  const ogunler = useOgun((s) => s.ogunler);
 
-  const { bugunSuMl, hedefSuMl, bugunAdim, istatistikleriGetir } = useActivity();
+  const h = profil ? profildenHesap(profil) : null;
+  const { bugunUykuSaat, bugunSuMl, hedefSuMl, bugunAdim, istatistikleriGetir } = useActivity();
   const { kayitlar, seri, kacamakNedeni } = useDiet();
+  const telafiPlani = useIntelligence((s) => s.telafiPlani);
+  const sonYorgunluk = useIntelligence((s) => s.yorgunlukKayitlari[0]);
+
+  // Canlı Besin ve Kalori Durumu
+  const bugunStr = new Date().toISOString().split("T")[0];
+  const { alinanKalori, alinanProtein } = useMemo(() => {
+    if (!Array.isArray(ogunler) || ogunler.length === 0) return { alinanKalori: 0, alinanProtein: 0 };
+    return ogunler
+      .filter((o) => !o.tarih || o.tarih.startsWith(bugunStr))
+      .reduce(
+        (acc, o) => ({
+          alinanKalori: acc.alinanKalori + (Number(o.kalori) || 0),
+          alinanProtein: acc.alinanProtein + (Number(o.protein) || 0),
+        }),
+        { alinanKalori: 0, alinanProtein: 0 }
+      );
+  }, [ogunler, bugunStr]);
 
   const karsilama: Mesaj = {
     id: "ilk-karsilama",
     gonderen: "koc",
-    metin: "Selam! Ben ScoutFit Koçun. Antrenmanların, beslenme disiplinin ve haftalık verilerin aklımda. Aklına gelen her şeyi sorabilirsin.",
+    metin: "Selam! Ben ScoutFit Koçun. Antrenmanların, toparlanma durumun, kalori ve beslenme verilerin aklımda. Aklına gelen her şeyi sorabilirsin.",
     zaman: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
   };
+
   const mesajlar: Mesaj[] =
     sohbet.length === 0
       ? [karsilama]
@@ -148,24 +221,35 @@ export function CoachView() {
 
     const aktiviteIstatistik = istatistikleriGetir();
 
+    const uykuBilgisi = bugunUykuSaat ? `${bugunUykuSaat} saat` : "7 saat (varsayılan)";
+    const toparlanmaDurumu = (bugunUykuSaat || 7) < 6 ? "Düşük (Kortizol yüksek, failure'dan kaçın)" : (bugunUykuSaat || 7) < 7.5 ? "Dengeli" : "Pik (Yüksek hacim & PR uygun)";
+    const hedefProtein = Math.round((profil?.kilo || 75) * 1.8);
+    const hedefKalori = Number(profil?.hedefKalori) || Number(profil?.gunlukKalori) || Number(h?.gunlukKalori) || 2200;
+
     const baglam = [
-      profil && h ? `Kilo: ${profil.kilo}kg, Hedef: ${profil.hedef}, Günlük Kalori: ${h.gunlukKalori}kcal` : "",
+      profil && h ? `Kilo: ${profil.kilo}kg, Hedef: ${profil.hedef}, Günlük Kalori Hedefi: ${hedefKalori}kcal` : "",
+      `Dün Geceki Uyku: ${uykuBilgisi} -> Toparlanma Kapasitesi: ${toparlanmaDurumu}`,
+      `Beslenme Durumu: Alınan ${alinanKalori} kcal / Protein: ${alinanProtein}g (Hedef: ${hedefProtein}g)`,
       `Bugün: Su ${bugunSuMl}/${hedefSuMl}ml, Adım ${bugunAdim}`,
       `Haftalık: ${aktiviteIstatistik.haftalikAdim} adım, ${seri} gün seri, ${kacamakSayisi} kaçamak, ${temizGunSayisi} temiz gün`,
+      telafiPlani?.aktif ? `Hasar Kontrolü devrede: Kalan ${telafiPlani.kalanGun} gün, günlük -${telafiPlani.gunlukDusulecekKcal} kcal bütçe kısıtlaması var` : "",
+      sonYorgunluk ? `Son Antrenman Yorgunluğu: Enerji ${sonYorgunluk.enerji}/5, Ağrı ${sonYorgunluk.kasAgrisi}/5, RPE ${sonYorgunluk.rpe}/10` : "",
       kacamakNedeni ? `Son kaçamak nedeni: ${kacamakNedeni}` : "",
       sonAntrenman,
     ]
       .filter(Boolean)
       .join(" | ");
 
-    const sistemPrompt = `Sen ScoutFit uygulamasının uzman, profesyonel, motive edici ve samimi fitness koçusun.
-Kullanıcının mevcut antrenman, kalori, su ve haftalık verilerini arka planda biliyorsun.
+    const sistemPrompt = `Sen ScoutFit uygulamasının doğrudan sonuca odaklanan, lafı uzatmayan kişisel fitness ve beslenme koçusun.
 
-DAVRANIŞ KURALLARI:
-1. Kısa Selamlaşma: Kullanıcı sadece "selam", "naber", "merhaba", "günaydın", "iyi akşamlar" gibi basit bir selam verdiyse KESİNLİKLE uzun uzun verileri dökme veya analiz yapma. En fazla 1-2 samimi cümleyle selamını al ve topu ona at (Örn: "Selam! Bomba gibiyiz. Bugün nasıl hissediyorsun, antrenman veya beslenmeyle ilgili bir plan yapalım mı?").
-2. Spesifik Sorular: Kullanıcı bir soru sorduğunda veya analiz istediğinde verileri kullan. Net, bilimsel temelli, doğrudan ve maddeler halinde uygulanabilir tavsiyeler ver. Asla gereksiz edebiyat yapma.
+KESİN KURALLAR:
+1. Kısa ve Öz Ol: Cevapların maksimum 2-4 kısa cümleyi geçmesin. Asla roman yazma, gereksiz tebrik veya övgü cümleleri kurma.
+2. Yemek Soruları: Kullanıcı "ne yiyeyim?" veya "ne önerirsin?" dediğinde ASLA 4-5 öğünlük tüm gün diyet planı çıkarma! Sadece o an yiyebileceği pratik, yüksek proteinli TEK BİR net tabak/menü önerisi ver (örneğin: "Tavuklu basmati pirinç pilavı + yoğurt" veya "3 yumurtalı omlet + lor peyniri"). Yanına da kabaca kalori ve proteinini yaz, bitir.
+3. Biyolojik Gerçekçilik: Kullanıcının uyku saati düşükse antrenmanda ağır gitmemesini söyle; protein açığı varsa akşam yağsız protein öner.
+4. Selamlaşma: "Selam", "naber" dendiğinde tek cümleyle karşılık ver: "Selam! Bugün nasıl gidiyor, neye odaklanıyoruz?"
+5. Format: Laf kalabalığı yapma. Maddeleri en fazla 2-3 kısa satırda tut.
 
-Kullanıcı Durumu ve Verileri (Sadece soruyla doğrudan ilgiliyse değin):
+Kullanıcı Verileri:
 ${baglam}`;
 
     try {
@@ -178,6 +262,7 @@ ${baglam}`;
         {
           model: "llama-3.3-70b-versatile",
           temperature: 0.6,
+          maxTokens: 250,
         }
       );
 
@@ -193,7 +278,7 @@ ${baglam}`;
         setHata("Koçtan boş yanıt geldi.");
       }
     } catch (err: any) {
-      setHata("Bağlantı hatası: " + (err?.message || "Groq'a bağlanılamadı."));
+      setHata("Bağlantı hatası: " + (err?.message || "Groq servisine bağlanılamadı."));
     } finally {
       setYukleniyor(false);
     }
@@ -219,15 +304,15 @@ ${baglam}`;
       {/* Üst Başlık */}
       <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-3">
         <div>
-          <h1 className="font-serif text-xl font-bold text-neutral-900 dark:text-neutral-50">Koç</h1>
-          <p className="text-[13px] text-neutral-500 dark:text-neutral-400">
-            Haftalık antrenman, su ve beslenme verilerin bağlama eklendi.
+          <h1 className="text-xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50">Koç</h1>
+          <p className="text-[12px] text-neutral-500 dark:text-neutral-400">
+            Haftalık antrenman, uyku toparlanması, su ve beslenme verilerin bağlama eklendi.
           </p>
         </div>
       </div>
 
       {/* Mesaj Akışı */}
-      <div className="flex-1 space-y-5 overflow-y-auto pr-1">
+      <div className="flex-1 space-y-4 overflow-y-auto pr-1">
         {mesajlar.map((m) => (
           <div
             key={m.id}
@@ -235,24 +320,28 @@ ${baglam}`;
               m.gonderen === "kullanici" ? "items-end" : "items-start"
             }`}
           >
-            <div className="mb-1 flex items-center gap-1.5 px-1 text-[12px] text-neutral-400 dark:text-neutral-500">
+            <div className="mb-1 flex items-center gap-1.5 px-1 text-[11px] text-neutral-400 dark:text-neutral-500">
               <span>{m.gonderen === "kullanici" ? "Sen" : "Koç"}</span>
-              <span>·</span>
-              <span>{m.zaman}</span>
+              {m.zaman && (
+                <>
+                  <span>·</span>
+                  <span>{m.zaman}</span>
+                </>
+              )}
             </div>
 
             {m.gonderen === "kullanici" ? (
-              <div className="relative max-w-[85%] rounded-2xl bg-emerald-700 dark:bg-emerald-600 px-4 py-3 text-[15px] leading-relaxed text-white shadow-sm whitespace-pre-line">
+              <div className="relative max-w-[85%] rounded-2xl bg-emerald-700 dark:bg-emerald-600 px-4 py-2.5 text-[14px] leading-relaxed text-white shadow-sm whitespace-pre-line">
                 {m.metin}
               </div>
             ) : (
-              <div className="group relative max-w-[92%] py-1 text-[15px] leading-relaxed text-neutral-900 dark:text-neutral-100 whitespace-pre-line">
-                <p>{m.metin}</p>
-                <div className="mt-1 flex items-center gap-2">
+              <div className="group relative max-w-[92%] rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 p-4 shadow-sm">
+                <FormatliKocMesaji icerik={m.metin} />
+                <div className="mt-2.5 flex items-center gap-2 border-t border-neutral-100 dark:border-neutral-800/60 pt-2">
                   <button
                     type="button"
                     onClick={() => kopyala(m.id, m.metin)}
-                    className="inline-flex items-center gap-1 text-[12px] text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors"
+                    className="inline-flex items-center gap-1 text-[11px] text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors"
                   >
                     {kopyalananId === m.id ? (
                       <>
@@ -277,7 +366,7 @@ ${baglam}`;
             <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse [animation-delay:-0.3s]"></span>
             <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse [animation-delay:-0.15s]"></span>
             <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse"></span>
-            <span className="ml-2 text-[13px]">Koç düşünüyor...</span>
+            <span className="ml-2 text-[12px]">Koç yanıtlıyor...</span>
           </div>
         )}
 
@@ -305,7 +394,7 @@ ${baglam}`;
                 type="button"
                 onClick={() => soruyuGonder(item)}
                 disabled={yukleniyor}
-                className="flex min-h-[44px] items-center rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3.5 py-2.5 text-left text-[13px] text-neutral-800 dark:text-neutral-200 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors disabled:opacity-50"
+                className="flex min-h-[42px] items-center rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3.5 py-2 text-left text-[13px] text-neutral-800 dark:text-neutral-200 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors disabled:opacity-50"
               >
                 {item}
               </button>
@@ -320,7 +409,7 @@ ${baglam}`;
               type="button"
               onClick={() => soruyuGonder(item)}
               disabled={yukleniyor}
-              className="whitespace-nowrap rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-1.5 text-[13px] text-neutral-600 dark:text-neutral-300 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors active:scale-95 disabled:opacity-50"
+              className="whitespace-nowrap rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-1.5 text-[12px] text-neutral-600 dark:text-neutral-300 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors active:scale-95 disabled:opacity-50"
             >
               {item}
             </button>
@@ -349,7 +438,7 @@ ${baglam}`;
           onChange={(e) => setSoru(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={dinleniyor ? "Dinleniyor..." : "Bir şey sor..."}
-          className="flex-1 resize-none bg-transparent py-2 px-1 text-[15px] leading-normal text-neutral-900 dark:text-neutral-100 outline-none placeholder:text-neutral-400 max-h-32"
+          className="flex-1 resize-none bg-transparent py-2 px-1 text-[14px] leading-normal text-neutral-900 dark:text-neutral-100 outline-none placeholder:text-neutral-400 max-h-32"
         />
 
         <button

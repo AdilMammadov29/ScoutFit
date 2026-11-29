@@ -1,364 +1,468 @@
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
+import { useFit } from "@/lib/store";
+import { useOgun } from "@/lib/ogun";
 import { useActivity } from "@/lib/activityStore";
-import { useNotifications } from "@/lib/notificationStore";
+import { useIntelligence } from "@/lib/intelligenceStore";
+import { profildenHesap } from "@/lib/engine";
 import { DietStreakCard } from "./dietStreakCard";
 import type { Section } from "./shell";
-import { Capacitor } from "@capacitor/core";
+import { MetabolicSyncCard } from "./metabolicSyncCard";
+import { hesaplaMetabolikUyum } from "@/lib/expenditureEngine";
+import { DamageControlCard } from "./damageControlCard";
+import { analizEtTelafi } from "@/lib/damageControl";
+import { IntelligenceInsightsCard } from "./intelligenceInsightsCard";
+import { HydrationCard } from "./hydrationCard";
+import { calistirKararMotoru } from "@/lib/decisionEngine";
+import { WeeklyReportCard } from "./weeklyReportCard";
 import {
-  Bell,
-  Droplets,
-  Moon,
+  Flame,
+  BatteryCharging,
+  Zap,
+  ShieldAlert,
   Footprints,
-  Plus,
+  Scale,
   X,
-  RotateCcw,
-  AlertCircle,
-  CheckCircle2,
+  Dumbbell,
 } from "lucide-react";
 
-function kapEtiketi(ml: number): string {
-  if (ml === 250) return "1 Bardak";
-  if (ml === 330) return "Kutu/Şişe";
-  if (ml === 500) return "Pet Şişe";
-  if (ml === 750) return "Matara";
-  if (ml === 1000) return "1L Şişe";
-  return "Özel Kap";
-}
+export function TodayView({ git }: { git?: (s: Section) => void }) {
+  const profil = useFit((s: any) => s.profil);
+  const profilGuncelle = useFit((s: any) => s.profilGuncelle || s.setProfil);
+  const antrenmanlar = useFit((s) => s.antrenmanlar);
+  const ogunler = useOgun((s) => s.ogunler);
 
-export function TodayView({ git: _git }: { git?: (s: Section) => void }) {
-  const {
-    bugunSuMl,
-    hedefSuMl,
-    suEkle,
-    suSifirla,
-    favoriKaplar = [250, 330, 500, 750],
-    favoriKapEkle,
-    favoriKapSil,
-    bugunUykuSaat,
-    uykuGuncelle,
-    istatistikleriGetir,
-  } = useActivity();
+  const [tartiModalAcik, setTartiModalAcik] = useState(false);
+  const [yeniKiloInput, setYeniKiloInput] = useState("");
 
-  const { bildirimler, panelAcik, paneliAcKapat, okunduOlarakIsaretle } = useNotifications();
-  const okunmamisSayisi = bildirimler.filter((b: any) => !b.okundu).length;
-
-  const [sensorDurumu, setSensorDurumu] = useState<string>("Sensör Hazırlanıyor...");
-  const [kapEkleAcik, setKapEkleAcik] = useState(false);
-  const [yeniKapMl, setYeniKapMl] = useState("");
-
-  const isNative = Capacitor.isNativePlatform();
-
+  const { bugunUykuSaat, uykuGuncelle, istatistikleriGetir } = useActivity();
   const istatistik = istatistikleriGetir();
-  const suYuzdesi = Math.min(100, Math.round((bugunSuMl / hedefSuMl) * 100));
-  const maxAdim = Math.max(...istatistik.haftalikGunler.map((g: any) => g.adim), 10000);
 
-  const handleYeniKapEkle = (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsed = parseInt(yeniKapMl, 10);
-    if (parsed > 0 && favoriKapEkle) {
-      favoriKapEkle(parsed);
-      setYeniKapMl("");
-      setKapEkleAcik(false);
+  // Intelligence Store
+  const bugunStr = new Date().toISOString().split("T")[0];
+  const gunlukSuMl = useIntelligence((s) => s.gunlukSuMl[bugunStr] || 0);
+  const hedefSuMl = useIntelligence((s) => s.hedefSuMl || 2750);
+  const telafiPlani = useIntelligence((s) => s.telafiPlani);
+  const sonYorgunluk = useIntelligence((s) => s.yorgunlukKayitlari[0]);
+
+  // --- Uyku Odaklı Toparlanma Analizi ---
+  const toparlanmaDurumu = useMemo(() => {
+    const uyku = bugunUykuSaat || 7;
+    if (uyku < 6) {
+      return {
+        seviye: "Düşük",
+        skor: 48,
+        renk: "text-amber-500",
+        bg: "bg-amber-500/10 border-amber-500/20",
+        ikon: ShieldAlert,
+        baslik: "Sinir Sistemi Yorgun (Rölanti Günü)",
+        tavsiye:
+          "Kortizol yüksek ve toparlanma eksik. Ağır tükeniş (failure) setlerinden kaçın, RPE 6-7 bandında kal. İştah dalgalanmasını önlemek için su tüketimini artır.",
+        antrenmanEtkisi: "Hafif / Toparlanma",
+        kaloriAyar: 100,
+      };
     }
+    if (uyku < 7.5) {
+      return {
+        seviye: "Dengeli",
+        skor: 78,
+        renk: "text-blue-500",
+        bg: "bg-blue-500/10 border-blue-500/20",
+        ikon: BatteryCharging,
+        baslik: "Standart Biyolojik Kapasite",
+        tavsiye:
+          "Kas onarımı büyük ölçüde tamamlandı. Planlanan hacim ve set aralıklarını bozmadan normal çalışma programını sürdür.",
+        antrenmanEtkisi: "Standart Hacim",
+        kaloriAyar: 0,
+      };
+    }
+    return {
+      seviye: "Pik",
+      skor: 96,
+      renk: "text-emerald-500",
+      bg: "bg-emerald-500/10 border-emerald-500/20",
+      ikon: Zap,
+      baslik: "Tam Sinirsel & Kas Onarımı",
+      tavsiye:
+        "Derin uyku döngüleri tamamlandı. Ağır bileşik egzersizlerde (Squat, Bench, Row) ağırlık artırmak veya PR zorlamak için en verimli gün.",
+      antrenmanEtkisi: "Yüksek Şiddet / PR",
+      kaloriAyar: 0,
+    };
+  }, [bugunUykuSaat]);
+
+  // --- Kalori & Bütçe ---
+  const hesap = profil ? profildenHesap(profil) : null;
+  const tabanKalori =
+    Number(profil?.hedefKalori) ||
+    Number(profil?.gunlukKalori) ||
+    Number(hesap?.gunlukKalori) ||
+    2200;
+  
+  // Telafi planı devredeyse bütçeyi kıs
+  const telafiKesintisi = (telafiPlani && telafiPlani.aktif) ? telafiPlani.gunlukDusulecekKcal : 0;
+  const hedefKalori = Math.max(1300, tabanKalori + toparlanmaDurumu.kaloriAyar - telafiKesintisi);
+
+  // Alınan Besinler (Kalori & Protein)
+  const { alinanKalori, alinanProtein } = useMemo(() => {
+    if (!Array.isArray(ogunler) || ogunler.length === 0) return { alinanKalori: 0, alinanProtein: 0 };
+    return ogunler
+      .filter((o) => !o.tarih || o.tarih.startsWith(bugunStr))
+      .reduce(
+        (acc, o) => ({
+          alinanKalori: acc.alinanKalori + (Number(o.kalori) || 0),
+          alinanProtein: acc.alinanProtein + (Number(o.protein) || 0),
+        }),
+        { alinanKalori: 0, alinanProtein: 0 }
+      );
+  }, [ogunler, bugunStr]);
+
+  const hedefProtein = Math.round((profil?.kilo || 75) * 1.8);
+  const adimYakilan = Math.round((istatistik.gunlukAdim || 0) * 0.04);
+  const antrenmanYakilan = useMemo(() => {
+    if (!antrenmanlar || !Array.isArray(antrenmanlar)) return 0;
+    return antrenmanlar
+      .filter((a: any) => !a.tarih || a.tarih.startsWith(bugunStr))
+      .reduce((toplam: number, a: any) => toplam + (Number(a.yakilanKalori) || (Number(a.sureDk) || 0) * 6), 0);
+  }, [antrenmanlar, bugunStr]);
+
+  const toplamYakilan = adimYakilan + antrenmanYakilan;
+  const kalanKalori = Math.max(0, hedefKalori - alinanKalori + toplamYakilan);
+  const kaloriYuzdesi = Math.min(100, Math.round((alinanKalori / (hedefKalori + toplamYakilan)) * 100));
+
+  // --- Kilo Geçmişi ---
+  const kiloGecmisi = useMemo(() => {
+    if (profil?.kiloGecmisi && Array.isArray(profil.kiloGecmisi)) {
+      return profil.kiloGecmisi;
+    }
+    if (profil?.kilo) {
+      return [{ id: "init", kilo: profil.kilo, tarih: bugunStr }];
+    }
+    return [];
+  }, [profil, bugunStr]);
+
+  // --- ScoutFit Decision Engine (Merkezi Karar Motoru) ---
+  const gunlukKararlar = useMemo(() => {
+    return calistirKararMotoru({
+      uykuSaat: bugunUykuSaat || 7,
+      alinanKalori,
+      hedefKalori,
+      alinanProtein,
+      hedefProtein,
+      suTuketimiMl: gunlukSuMl,
+      hedefSuMl,
+      sonYorgunluk,
+      telafiPlani,
+      kiloGecmisi,
+    });
+  }, [
+    bugunUykuSaat,
+    alinanKalori,
+    hedefKalori,
+    alinanProtein,
+    hedefProtein,
+    gunlukSuMl,
+    hedefSuMl,
+    sonYorgunluk,
+    telafiPlani,
+    kiloGecmisi,
+  ]);
+
+  const syncVeri = useMemo(() => {
+    return hesaplaMetabolikUyum(tabanKalori, profil?.hedef || "kilo_ver", kiloGecmisi);
+  }, [tabanKalori, profil?.hedef, kiloGecmisi]);
+
+  const damageControlAnaliz = useMemo(() => {
+    return analizEtTelafi(hedefKalori, alinanKalori);
+  }, [hedefKalori, alinanKalori]);
+
+  const handleKiloKaydet = (e: React.FormEvent) => {
+    e.preventDefault();
+    const val = parseFloat(yeniKiloInput);
+    if (!val || val < 35 || val > 250) return;
+
+    if (typeof profilGuncelle === "function" && profil) {
+      const yeniKayit = { id: Math.random().toString(36).substring(2, 9), kilo: val, tarih: bugunStr };
+      const eskiGecmis = Array.isArray(profil.kiloGecmisi) ? profil.kiloGecmisi : [];
+      profilGuncelle({
+        ...profil,
+        kilo: val,
+        kiloGecmisi: [...eskiGecmis, yeniKayit],
+      });
+    }
+    setTartiModalAcik(false);
+    setYeniKiloInput("");
   };
 
-  useEffect(() => {
-    if (isNative) {
-      setSensorDurumu("Donanım Sayacı Aktif");
-    } else {
-      setSensorDurumu("Tarayıcı Simülasyonu");
-    }
-  }, [isNative]);
+  const DurumIkonu = toparlanmaDurumu.ikon;
 
   return (
-    <div className="space-y-6 pb-12 font-sans">
-      {/* Üst Başlık & Bildirim Alanı */}
-      <div className="flex items-center justify-between border-b border-line pb-4">
+    <div className="space-y-5 pb-16 font-sans text-neutral-900 dark:text-neutral-100">
+      {/* 1. ÜST BAŞLIK & TARTI BUTONU */}
+      <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-3">
         <div>
-          <span className="text-[13px] font-medium text-muted block">
-            Günlük Akış
+          <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+            Fitness Intelligence Dashboard
           </span>
-          <h1 className="font-serif text-2xl font-bold text-ink">Bugün</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50">
+            Bugün
+          </h1>
         </div>
 
-        <div className="relative">
-          <button
-            type="button"
-            onClick={paneliAcKapat}
-            className="relative flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink hover:border-muted/40 transition-colors duration-150"
-          >
-            <Bell className="w-4 h-4 text-muted" />
-            <span>Bildirimler</span>
-            {okunmamisSayisi > 0 && (
-              <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-clay px-1 text-[11px] font-semibold text-paper">
-                {okunmamisSayisi}
-              </span>
-            )}
-          </button>
-
-          {panelAcik && (
-            <div className="absolute right-0 z-50 mt-2 w-80 rounded-xl border border-line bg-surface p-4 shadow-lg">
-              <div className="mb-3 flex items-center justify-between border-b border-line pb-2">
-                <span className="text-[13px] font-semibold text-ink">Sistem Bildirimleri</span>
-                <button
-                  type="button"
-                  onClick={paneliAcKapat}
-                  className="rounded-full p-1 text-muted hover:text-ink hover:bg-paper transition-colors duration-150"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="space-y-2 max-h-72 overflow-y-auto">
-                {bildirimler.map((b: any) => (
-                  <div
-                    key={b.id}
-                    onClick={() => okunduOlarakIsaretle(b.id)}
-                    className={`cursor-pointer rounded-xl border p-3 transition-colors duration-150 ${
-                      b.okundu
-                        ? "border-line/60 bg-paper/40 text-muted"
-                        : "border-pine/30 bg-pine/5 text-ink"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[13px] font-semibold">{b.baslik}</span>
-                      <span className="text-[11px] text-muted">{b.zaman}</span>
-                    </div>
-                    <p className="mt-1 text-[13px] leading-relaxed text-muted">{b.mesaj}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={() => setTartiModalAcik(true)}
+          className="flex items-center gap-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:border-neutral-400 transition-colors shadow-xs"
+        >
+          <Scale className="w-3.5 h-3.5 text-neutral-500" />
+          <span>Tartı Gir {profil?.kilo ? `(${profil.kilo} kg)` : ""}</span>
+        </button>
       </div>
 
-      {/* Su Takibi Kartı */}
-      <div className="rounded-xl border border-line bg-surface p-5">
-        <div className="flex items-center justify-between border-b border-line pb-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-pine/10 text-pine">
-              <Droplets className="w-4 h-4" />
+      {/* 2. MERKEZİ KARAR MOTORU KARTI (AI INSIGHTS) */}
+      <IntelligenceInsightsCard
+        insights={gunlukKararlar}
+        onAksiyon={(tip) => {
+          if (tip === "tarti_gir") setTartiModalAcik(true);
+          if (tip === "antrenman_dusur" && git) git("train" as any);
+          if (tip === "protein_al" && git) git("meals");
+        }}
+      />
+
+      {/* 3. MERKEZİ PANEL: TOPARLANMA VE UYKU */}
+      <div className="rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/60 p-5 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 dark:border-neutral-800/80 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${toparlanmaDurumu.bg}`}>
+              <DurumIkonu className={`w-4 h-4 ${toparlanmaDurumu.renk}`} />
             </div>
             <div>
-              <span className="text-[13px] text-muted block leading-none">Hidrasyon</span>
-              <h2 className="font-serif text-lg font-bold text-ink mt-0.5">Su Takibi</h2>
-            </div>
-          </div>
-          <div className="text-right">
-            <span className="font-serif text-2xl font-bold tabular-nums text-pine">{bugunSuMl}</span>
-            <span className="text-[13px] text-muted"> / {hedefSuMl} ml</span>
-          </div>
-        </div>
-
-        <div className="mt-4">
-          <div className="h-2 w-full overflow-hidden rounded-full bg-paper">
-            <div
-              className="h-full bg-pine transition-all duration-300 rounded-full"
-              style={{ width: `${suYuzdesi}%` }}
-            />
-          </div>
-          <div className="mt-2 flex justify-between text-[13px] text-muted">
-            <span>Hedef: %{suYuzdesi}</span>
-            <button
-              type="button"
-              onClick={suSifirla}
-              className="flex items-center gap-1 hover:text-clay transition-colors duration-150"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Sıfırla</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-5 border-t border-line/60 pt-4">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-[13px] font-medium text-muted">Kayıtlı Kaplar</span>
-            <button
-              type="button"
-              onClick={() => setKapEkleAcik((p) => !p)}
-              className="flex items-center gap-1 text-[13px] font-medium text-pine hover:underline"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{kapEkleAcik ? "İptal" : "Yeni Kap"}</span>
-            </button>
-          </div>
-
-          {kapEkleAcik && (
-            <form onSubmit={handleYeniKapEkle} className="mb-3 flex items-center gap-2">
-              <input
-                type="number"
-                placeholder="Örn: 650"
-                value={yeniKapMl}
-                onChange={(e) => setYeniKapMl(e.target.value)}
-                className="w-32 rounded-xl border border-line bg-paper px-3 py-2 text-[14px] text-ink outline-none focus:border-pine"
-                autoFocus
-              />
-              <span className="text-[13px] text-muted">ml</span>
-              <button
-                type="submit"
-                className="rounded-lg bg-pine px-3 py-2 text-[13px] font-medium text-paper transition-opacity hover:opacity-95"
-              >
-                Kaydet
-              </button>
-            </form>
-          )}
-
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {favoriKaplar.map((ml: number) => (
-              <div key={ml} className="relative group">
-                <button
-                  type="button"
-                  onClick={() => suEkle(ml)}
-                  className="flex min-h-[44px] w-full flex-col items-center justify-center rounded-xl border border-line bg-paper/60 py-2 px-3 hover:border-muted/40 transition-colors duration-150"
-                >
-                  <span className="font-serif text-sm font-semibold text-ink">+{ml} ml</span>
-                  <span className="text-[12px] text-muted truncate max-w-full">{kapEtiketi(ml)}</span>
-                </button>
-                {favoriKapSil && favoriKaplar.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      favoriKapSil(ml);
-                    }}
-                    className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-paper border border-line text-muted hover:border-clay hover:text-clay transition-colors"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-mono font-semibold uppercase text-neutral-400">
+                  Hazırlık Skoru
+                </span>
+                <span className={`text-xs font-bold ${toparlanmaDurumu.renk}`}>
+                  %{toparlanmaDurumu.skor} • {toparlanmaDurumu.seviye}
+                </span>
               </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Uyku Kartı */}
-      <div className="rounded-xl border border-line bg-surface p-5">
-        <div className="flex items-center justify-between border-b border-line pb-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-pine/10 text-pine">
-              <Moon className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="text-[13px] text-muted block leading-none">Toparlanma</span>
-              <h2 className="font-serif text-lg font-bold text-ink mt-0.5">Dün Gece Uyku</h2>
+              <h2 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 mt-0.5">
+                {toparlanmaDurumu.baslik}
+              </h2>
             </div>
           </div>
-          <div className="text-right">
-            <span className="font-serif text-2xl font-bold tabular-nums text-pine">
-              {bugunUykuSaat ? `${bugunUykuSaat} Saat` : "Girilmedi"}
-            </span>
-          </div>
-        </div>
 
-        <div className="mt-4">
-          <span className="text-[13px] text-muted block mb-2.5">
-            Kaç saat uyudun?
-          </span>
-          <div className="grid grid-cols-5 gap-2">
+          <div className="flex items-center gap-1.5 self-start sm:self-auto bg-neutral-100 dark:bg-neutral-800/50 p-1 rounded-xl">
             {[5, 6, 7, 8, 9].map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => uykuGuncelle(s)}
-                className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl border text-[13px] font-semibold transition-all duration-150 active:scale-95 ${
-                  bugunUykuSaat === s
-                    ? "border-pine bg-pine text-paper"
-                    : "border-line bg-paper/60 text-ink hover:border-muted/40"
+                className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
+                  (bugunUykuSaat || 7) === s
+                    ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm"
+                    : "text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
                 }`}
               >
-                <span>{s === 9 ? "9+" : s}</span>
-                <span className="text-[11px] font-normal opacity-80">saat</span>
+                {s === 9 ? "9+" : `${s}s`}
               </button>
             ))}
           </div>
-          {bugunUykuSaat && (
-            <div className="mt-3 flex items-start gap-2 rounded-xl bg-paper/50 p-3 border border-line/60">
-              {bugunUykuSaat < 7 ? (
-                <>
-                  <AlertCircle className="w-4 h-4 text-clay shrink-0 mt-0.5" />
-                  <p className="text-[13px] leading-relaxed text-muted">
-                    Yetersiz uyku: Kortizol seviyesi yüksek olabilir; açlık ataklarına dikkat et ve hafif antrenman seç.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-pine shrink-0 mt-0.5" />
-                  <p className="text-[13px] leading-relaxed text-muted">
-                    İdeal toparlanma: Merkezi sinir sistemi ve kas dokusu tamamen dinlendi.
-                  </p>
-                </>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div className="rounded-xl bg-neutral-50 dark:bg-neutral-950/40 p-3.5 border border-neutral-100 dark:border-neutral-800/60 space-y-1">
+            <span className="text-[10px] font-mono text-neutral-400 uppercase tracking-wider block">
+              Antrenman Şiddet Hedefi
+            </span>
+            <span className="text-xs font-bold text-neutral-900 dark:text-neutral-200 block">
+              {toparlanmaDurumu.antrenmanEtkisi}
+            </span>
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400 leading-relaxed">
+              {toparlanmaDurumu.tavsiye}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-neutral-50 dark:bg-neutral-950/40 p-3.5 border border-neutral-100 dark:border-neutral-800/60 space-y-1">
+            <span className="text-[10px] font-mono text-neutral-400 uppercase tracking-wider block">
+              Metabolik Etki
+            </span>
+            <span className="text-xs font-bold text-neutral-900 dark:text-neutral-200 block">
+              {toparlanmaDurumu.kaloriAyar > 0 ? `+${toparlanmaDurumu.kaloriAyar} kcal Eklendi` : "Normal Kalori Dengesi"}
+            </span>
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400 leading-relaxed">
+              {toparlanmaDurumu.kaloriAyar > 0
+                ? "Yetersiz uyku nedeniyle açlık hormonu artabilir; bütçen korumaya alındı."
+                : "Metabolik ritim stabil. Protein ve kalori hedeflerine odaklanabilirsin."}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* 4. METABOLİK KALİBRASYON / TARTI UYARISI */}
+      <MetabolicSyncCard syncVeri={syncVeri} />
+
+      {/* 5. İKİLİ IZGARA: KALORİ & ADIM / HİDRASYON */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+        {/* SOL SÜTUN: Enerji Dengesi & Kas Koruma */}
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/60 p-5 shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800/80">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950">
+                  <Flame className="w-4 h-4" />
+                </div>
+                <h2 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+                  Enerji Dengesi
+                </h2>
+              </div>
+              {git && (
+                <button
+                  type="button"
+                  onClick={() => git("meals")}
+                  className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 hover:underline"
+                >
+                  + Yemek Ekle
+                </button>
               )}
             </div>
-          )}
+
+            <div className="py-2 text-center">
+              <span className="text-[11px] font-mono text-neutral-400 uppercase tracking-wider">
+                Kalan Kalori
+              </span>
+              <div className="mt-1 flex items-baseline justify-center gap-1.5">
+                <span className="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums text-neutral-900 dark:text-neutral-50">
+                  {kalanKalori.toLocaleString()}
+                </span>
+                <span className="text-xs font-semibold text-neutral-400">kcal</span>
+              </div>
+
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    kaloriYuzdesi > 100 ? "bg-rose-500" : "bg-neutral-900 dark:bg-neutral-100"
+                  }`}
+                  style={{ width: `${Math.min(100, kaloriYuzdesi)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800/80 text-center">
+              <div className="rounded-xl bg-neutral-50 dark:bg-neutral-950/40 p-2 border border-neutral-100 dark:border-neutral-800/50">
+                <span className="text-[10px] text-neutral-400 font-medium block">Hedef</span>
+                <span className="mt-0.5 text-xs font-bold tabular-nums text-neutral-800 dark:text-neutral-200">
+                  {hedefKalori}
+                </span>
+              </div>
+              <div className="rounded-xl bg-neutral-50 dark:bg-neutral-950/40 p-2 border border-neutral-100 dark:border-neutral-800/50">
+                <span className="text-[10px] text-neutral-400 font-medium block">Alınan</span>
+                <span className="mt-0.5 text-xs font-bold tabular-nums text-neutral-800 dark:text-neutral-200">
+                  {alinanKalori}
+                </span>
+              </div>
+              <div className="rounded-xl bg-neutral-50 dark:bg-neutral-950/40 p-2 border border-neutral-100 dark:border-neutral-800/50">
+                <span className="text-[10px] text-neutral-400 font-medium block">Yakılan</span>
+                <span className="mt-0.5 text-xs font-bold tabular-nums text-neutral-800 dark:text-neutral-200">
+                  {toplamYakilan}
+                </span>
+              </div>
+            </div>
+
+            {/* Kas Koruma: Protein Göstergesi */}
+            <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between text-xs">
+              <div className="flex items-center gap-1.5">
+                <Dumbbell className="w-3.5 h-3.5 text-neutral-400" />
+                <span className="font-semibold text-neutral-700 dark:text-neutral-300">Protein Takibi</span>
+              </div>
+              <span className="font-mono text-neutral-500">
+                <strong className="text-neutral-900 dark:text-neutral-100">{alinanProtein}g</strong> / {hedefProtein}g
+              </span>
+            </div>
+          </div>
+
+          <DamageControlCard analiz={damageControlAnaliz} />
         </div>
-      </div>
 
-      {/* Adım ve Aktivite Hacmi Kartı */}
-      <div className="rounded-xl border border-line bg-surface p-5">
-        <div className="flex items-center justify-between border-b border-line pb-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-pine/10 text-pine">
-              <Footprints className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="text-[13px] text-muted block leading-none">Aktivite</span>
-              <h2 className="font-serif text-lg font-bold text-ink mt-0.5">Adım ve Mesafe</h2>
-            </div>
-          </div>
-          <span className="rounded-lg border border-pine/30 bg-pine/10 px-2.5 py-1 text-[12px] font-medium text-pine">
-            {sensorDurumu}
-          </span>
-        </div>
-
-        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl border border-line bg-paper/60 p-3">
-            <span className="text-[12px] text-muted block">Bugün</span>
-            <div className="mt-1 font-serif text-lg font-bold text-ink">
-              {istatistik.gunlukAdim.toLocaleString()}
-            </div>
-            <span className="text-[12px] text-muted mt-0.5 block">{istatistik.gunlukKm} km</span>
-          </div>
-
-          <div className="rounded-xl border border-line bg-paper/60 p-3">
-            <span className="text-[12px] text-muted block">Bu Hafta</span>
-            <div className="mt-1 font-serif text-lg font-bold text-ink">
-              {istatistik.haftalikAdim.toLocaleString()}
-            </div>
-            <span className="text-[12px] text-muted mt-0.5 block">{istatistik.haftalikKm} km</span>
-          </div>
-
-          <div className="rounded-xl border border-line bg-paper/60 p-3">
-            <span className="text-[12px] text-muted block">Bu Ay</span>
-            <div className="mt-1 font-serif text-lg font-bold text-ink">
-              {istatistik.aylikAdim.toLocaleString()}
-            </div>
-            <span className="text-[12px] text-muted mt-0.5 block">{istatistik.aylikKm} km</span>
-          </div>
-        </div>
-
-        <div className="mt-5 border-t border-line/60 pt-4">
-          <span className="text-[13px] font-medium text-muted block mb-3">Haftalık Ritim</span>
-          <div className="flex items-end justify-between gap-2 h-20 pt-2">
-            {istatistik.haftalikGunler.map((g: any, idx: number) => {
-              const yukseklik = Math.round((g.adim / maxAdim) * 100);
-              return (
-                <div key={idx} className="flex flex-1 flex-col items-center gap-1.5">
-                  <div className="flex h-14 w-full items-end justify-center rounded-lg bg-paper">
-                    <div
-                      className="w-full rounded-lg bg-pine transition-all duration-300"
-                      style={{ height: `${Math.max(8, yukseklik)}%` }}
-                    />
-                  </div>
-                  <span className="text-[12px] text-muted">{g.gun}</span>
+        {/* SAĞ SÜTUN: Adım, Hidrasyon & Alışkanlık */}
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/60 p-5 shadow-sm space-y-3">
+            <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800/80 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950">
+                  <Footprints className="w-4 h-4" />
                 </div>
-              );
-            })}
+                <h2 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+                  Adım & Hareket
+                </h2>
+              </div>
+              <span className="text-[11px] font-mono text-neutral-400">
+                {istatistik.gunlukKm} km
+              </span>
+            </div>
+
+            <div className="py-1 text-center">
+              <div className="flex items-baseline justify-center gap-1.5">
+                <span className="text-3xl font-extrabold tracking-tight tabular-nums text-neutral-900 dark:text-neutral-50">
+                  {istatistik.gunlukAdim.toLocaleString()}
+                </span>
+                <span className="text-xs font-semibold text-neutral-400">/ 10,000</span>
+              </div>
+            </div>
           </div>
+
+          <HydrationCard />
+          <DietStreakCard />
         </div>
       </div>
 
-      <DietStreakCard />
+      {/* HIZLI TARTI MODAL */}
+      {tartiModalAcik && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="w-full max-w-xs rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Scale className="w-4 h-4 text-neutral-400" />
+                <span className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+                  Tartı Kaydı
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTartiModalAcik(false)}
+                className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleKiloKaydet} className="space-y-3">
+              <div className="relative">
+                <input
+                  type="number"
+                  step="0.1"
+                  placeholder={profil?.kilo ? `${profil.kilo}` : "85.0"}
+                  value={yeniKiloInput}
+                  onChange={(e) => setYeniKiloInput(e.target.value)}
+                  className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/50 px-3 py-2 text-base font-mono text-neutral-900 dark:text-neutral-100 outline-none focus:border-neutral-500"
+                  autoFocus
+                />
+                <span className="absolute right-3.5 top-2.5 text-xs font-mono text-neutral-400">
+                  kg
+                </span>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-neutral-900 dark:bg-neutral-100 py-2.5 text-xs font-bold text-white dark:text-neutral-950 hover:opacity-90 transition-opacity"
+              >
+                Kaydet & Senkronize Et
+              </button>
+            </form>
+       {/* HIZLI TARTI MODAL KAPANISI */}
+          </div>
+        </div>
+      )}
+
+      {/* 6. HAFTALIK BİYOLOJİK RAPOR KARTI */}
+      <WeeklyReportCard />
     </div>
   );
 }

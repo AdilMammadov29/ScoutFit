@@ -27,8 +27,6 @@ export function SettingsModal({ acik, kapat }: SettingsModalProps) {
 
   const birim = useEkstra((s: any) => s.birim);
   const setBirim = useEkstra((s: any) => s.setBirim);
-  const tema = useEkstra((s: any) => s.tema);
-  const setTema = useEkstra((s: any) => s.setTema);
 
   const temizleKilo = useEkstra((s: any) => s.temizleKilo);
   const temizleAntrenman = useFit((s: any) => s.temizleAntrenman);
@@ -36,6 +34,7 @@ export function SettingsModal({ acik, kapat }: SettingsModalProps) {
 
   const settings = useSettingsStore((s) => s.settings);
   const updateSetting = useSettingsStore((s) => s.updateSetting);
+  const setTheme = useSettingsStore((s) => s.setTheme);
 
   const [sifirlaOnay, setSifirlaOnay] = useState(false);
   const [siliniyor, setSiliniyor] = useState(false);
@@ -98,7 +97,6 @@ export function SettingsModal({ acik, kapat }: SettingsModalProps) {
   const handleCikis = async () => {
     setCikisYapiliyor(true);
     try {
-      // 1. Bulut senkronizasyonunu sonlandır
       try {
         const sonuc = await cikisYap();
         if (sonuc === "kaydedilemedi") {
@@ -113,23 +111,19 @@ export function SettingsModal({ acik, kapat }: SettingsModalProps) {
         console.warn("Sync çıkış uyarısı:", syncErr);
       }
 
-      // 2. Zustand auth durumunu sıfırla
       if (typeof logout === "function") {
         logout();
       }
 
-      // 3. Supabase oturumunu kalıcı olarak kapat
       if (supabase) {
         await supabase.auth.signOut();
       }
 
-      // 4. Oturumu tarayıcıda tutan tüm kayıtları temizle
       localStorage.removeItem("sb-access-token");
       localStorage.removeItem("sb-refresh-token");
       sessionStorage.clear();
 
       kapat();
-      // 5. Giriş ekranına kesin yönlendirme
       window.location.href = "/";
     } catch (err) {
       console.error("Çıkış hatası:", err);
@@ -140,227 +134,233 @@ export function SettingsModal({ acik, kapat }: SettingsModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm font-sans">
-      <div className="w-full max-w-lg rounded-xl border border-line bg-surface p-5 shadow-lg max-h-[88vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm font-sans">
+      <div className="w-full max-w-lg rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-2xl max-h-[88vh] overflow-y-auto text-neutral-900 dark:text-neutral-100 space-y-5">
         {/* Üst Başlık */}
-        <div className="flex items-center justify-between border-b border-line pb-3.5">
+        <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800/80 pb-3.5">
           <div>
-            <h2 className="font-serif text-lg font-bold text-ink">Uygulama Ayarları</h2>
-            <span className="text-[12px] text-muted block mt-0.5">
+            <h2 className="text-base font-bold text-neutral-900 dark:text-neutral-50">Uygulama Ayarları</h2>
+            <span className="text-xs text-neutral-400 dark:text-neutral-500 block mt-0.5">
               Hesap, donanım ve veri tercihleri
             </span>
           </div>
           <button
             type="button"
             onClick={kapat}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-paper border border-line text-muted hover:text-ink transition-colors"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="space-y-6 py-4">
-          {/* 1. Hesap Yönetimi */}
-          <div>
-            <div className="flex items-center gap-1.5 mb-2.5">
-              <User className="w-4 h-4 text-muted" />
-              <p className="text-[12px] font-semibold uppercase tracking-wider text-muted">
-                Hesap Yönetimi
-              </p>
-            </div>
+        {/* 1. Hesap Yönetimi */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-1.5">
+            <User className="w-3.5 h-3.5 text-neutral-400" />
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+              Hesap Yönetimi
+            </p>
+          </div>
 
+          {currentUser && (
+            <div className="rounded-xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 p-3">
+              <span className="text-[11px] text-neutral-400 block">Aktif Profil</span>
+              <span className="text-sm font-bold text-neutral-900 dark:text-neutral-50 mt-0.5 block">
+                {currentUser.name}
+              </span>
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-2 pt-0.5">
+            <button
+              type="button"
+              disabled={cikisYapiliyor}
+              onClick={handleCikis}
+              className="flex min-h-[38px] items-center gap-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <LogOut className="w-3.5 h-3.5 text-neutral-400" />
+              <span>{cikisYapiliyor ? "Çıkış Yapılıyor..." : "Çıkış Yap"}</span>
+            </button>
             {currentUser && (
-              <div className="rounded-xl border border-line bg-paper/60 p-3 mb-3">
-                <span className="text-[12px] text-muted block">Aktif Profil</span>
-                <span className="font-serif text-base font-bold text-ink mt-0.5 block">
-                  {currentUser.name}
-                </span>
-              </div>
+              <button
+                type="button"
+                disabled={siliniyor || cikisYapiliyor}
+                onClick={handleHesapSil}
+                className="flex min-h-[38px] items-center gap-1.5 rounded-xl border border-rose-500/20 bg-rose-500/5 px-3.5 py-1.5 text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{siliniyor ? "Siliniyor..." : "Hesabı Sil"}</span>
+              </button>
             )}
+          </div>
+        </div>
 
-            <div className="flex flex-wrap gap-2 pt-1">
-              <button
-                type="button"
-                disabled={cikisYapiliyor}
-                onClick={handleCikis}
-                className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line bg-paper px-3.5 py-2 text-[13px] font-medium text-ink hover:border-muted/40 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <LogOut className="w-4 h-4 text-muted" />
-                <span>{cikisYapiliyor ? "Çıkış Yapılıyor..." : "Çıkış Yap / Değiştir"}</span>
-              </button>
-              {currentUser && (
-                <button
-                  type="button"
-                  disabled={siliniyor || cikisYapiliyor}
-                  onClick={handleHesapSil}
-                  className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-clay/30 bg-clay/5 px-3.5 py-2 text-[13px] font-medium text-clay hover:bg-clay/10 transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span>{siliniyor ? "Siliniyor..." : "Hesabı Sil"}</span>
-                </button>
-              )}
-            </div>
+        {/* 2. Görünüm ve Birimler */}
+        <div className="border-t border-neutral-100 dark:border-neutral-800/80 pt-4 space-y-3">
+          <div className="flex items-center gap-1.5">
+            <Sliders className="w-3.5 h-3.5 text-neutral-400" />
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+              Görünüm ve Birimler
+            </p>
           </div>
 
-          {/* 2. Görünüm ve Birimler */}
-          <div className="border-t border-line pt-4">
-            <div className="flex items-center gap-1.5 mb-3">
-              <Sliders className="w-4 h-4 text-muted" />
-              <p className="text-[12px] font-semibold uppercase tracking-wider text-muted">
-                Görünüm ve Birimler
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <p className="mb-2 text-[12px] text-muted">Ağırlık ve Mesafe Birimi</p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setBirim("kg")}
-                    className={`min-h-[44px] rounded-xl text-[13px] font-medium transition-colors ${
-                      birim === "kg"
-                        ? "bg-pine text-paper"
-                        : "border border-line bg-paper text-ink hover:border-muted/40"
-                    }`}
-                  >
-                    kg / km
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBirim("lb")}
-                    className={`min-h-[44px] rounded-xl text-[13px] font-medium transition-colors ${
-                      birim === "lb"
-                        ? "bg-pine text-paper"
-                        : "border border-line bg-paper text-ink hover:border-muted/40"
-                    }`}
-                  >
-                    lb / mil
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <p className="mb-2 text-[12px] text-muted">Arayüz Teması</p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setTema("acik")}
-                    className={`min-h-[44px] rounded-xl text-[13px] font-medium transition-colors ${
-                      tema === "acik"
-                        ? "bg-pine text-paper"
-                        : "border border-line bg-paper text-ink hover:border-muted/40"
-                    }`}
-                  >
-                    Açık
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTema("koyu")}
-                    className={`min-h-[44px] rounded-xl text-[13px] font-medium transition-colors ${
-                      tema === "koyu"
-                        ? "bg-pine text-paper"
-                        : "border border-line bg-paper text-ink hover:border-muted/40"
-                    }`}
-                  >
-                    Koyu
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* 3. Donanım ve Takip Tercihleri */}
-          <div className="border-t border-line pt-4">
-            <div className="flex items-center gap-1.5 mb-3">
-              <Smartphone className="w-4 h-4 text-muted" />
-              <p className="text-[12px] font-semibold uppercase tracking-wider text-muted">
-                Antrenman ve Donanım Tercihleri
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between rounded-xl border border-line bg-paper/60 p-3">
-                <div>
-                  <p className="text-[13px] font-medium text-ink">Sesli Geri Bildirim</p>
-                  <p className="text-[11px] text-muted">Kilometre ve süre sesli anonsları</p>
-                </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <p className="mb-1.5 text-xs text-neutral-400 font-medium">Birim Sistemi</p>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 dark:bg-neutral-800/80 p-1 border border-neutral-200/60 dark:border-neutral-700/50">
                 <button
                   type="button"
-                  onClick={() => updateSetting("voiceFeedback", !settings.voiceFeedback)}
-                  className={`min-h-[36px] min-w-[72px] rounded-lg text-[12px] font-medium transition-colors ${
-                    settings.voiceFeedback
-                      ? "bg-pine text-paper"
-                      : "border border-line bg-paper text-muted"
+                  onClick={() => setBirim("kg")}
+                  className={`min-h-[34px] rounded-lg text-xs font-semibold transition-all ${
+                    birim === "kg"
+                      ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-50 shadow-sm"
+                      : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
                   }`}
                 >
-                  {settings.voiceFeedback ? "Açık" : "Kapalı"}
+                  kg / km
                 </button>
-              </div>
-
-              <div className="flex items-center justify-between rounded-xl border border-line bg-paper/60 p-3">
-                <div>
-                  <p className="text-[13px] font-medium text-ink">Titreşim (Haptic)</p>
-                  <p className="text-[11px] text-muted">Başlatma, durdurma ve kilometre bildirimleri</p>
-                </div>
                 <button
                   type="button"
-                  onClick={() => updateSetting("haptics", !settings.haptics)}
-                  className={`min-h-[36px] min-w-[72px] rounded-lg text-[12px] font-medium transition-colors ${
-                    settings.haptics
-                      ? "bg-pine text-paper"
-                      : "border border-line bg-paper text-muted"
+                  onClick={() => setBirim("lb")}
+                  className={`min-h-[34px] rounded-lg text-xs font-semibold transition-all ${
+                    birim === "lb"
+                      ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-50 shadow-sm"
+                      : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
                   }`}
                 >
-                  {settings.haptics ? "Açık" : "Kapalı"}
+                  lb / mil
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-xs text-neutral-400 font-medium">Arayüz Teması</p>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 dark:bg-neutral-800/80 p-1 border border-neutral-200/60 dark:border-neutral-700/50">
+                <button
+                  type="button"
+                  onClick={() => setTheme("light")}
+                  className={`min-h-[34px] rounded-lg text-xs font-semibold transition-all ${
+                    settings.theme === "light"
+                      ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-50 shadow-sm"
+                      : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
+                  }`}
+                >
+                  Açık
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme("dark")}
+                  className={`min-h-[34px] rounded-lg text-xs font-semibold transition-all ${
+                    settings.theme === "dark"
+                      ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-50 shadow-sm"
+                      : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
+                  }`}
+                >
+                  Koyu
                 </button>
               </div>
             </div>
           </div>
+        </div>
 
-          {/* 4. Veri ve Sıfırlama */}
-          <div className="border-t border-line pt-4">
-            <div className="flex items-center gap-1.5 mb-2.5">
-              <RotateCcw className="w-4 h-4 text-muted" />
-              <p className="text-[12px] font-semibold uppercase tracking-wider text-muted">
-                Veri ve Sıfırlama
-              </p>
-            </div>
+        {/* 3. Donanım Tercihleri (Modern Toggle Anahtarlar) */}
+        <div className="border-t border-neutral-100 dark:border-neutral-800/80 pt-4 space-y-3">
+          <div className="flex items-center gap-1.5">
+            <Smartphone className="w-3.5 h-3.5 text-neutral-400" />
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+              Antrenman ve Donanım
+            </p>
+          </div>
 
-            <div className="flex flex-wrap gap-2">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between rounded-xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 p-3">
+              <div>
+                <p className="text-xs font-bold text-neutral-900 dark:text-neutral-100">Sesli Geri Bildirim</p>
+                <p className="text-[11px] text-neutral-400">Kilometre ve süre sesli anonsları</p>
+              </div>
               <button
                 type="button"
-                onClick={sor("Tüm antrenman geçmişi silinsin mi?", temizleAntrenman)}
-                className="min-h-[44px] rounded-xl border border-line bg-paper px-3 py-2 text-[12px] font-medium text-muted hover:text-clay hover:border-clay/40 transition-colors"
-              >
-                Antrenmanları Temizle
-              </button>
-              <button
-                type="button"
-                onClick={sor("Koç sohbet geçmişi silinsin mi?", temizleSohbet)}
-                className="min-h-[44px] rounded-xl border border-line bg-paper px-3 py-2 text-[12px] font-medium text-muted hover:text-clay hover:border-clay/40 transition-colors"
-              >
-                Sohbeti Temizle
-              </button>
-              <button
-                type="button"
-                onClick={sor("Kayıtlı tüm kilo geçmişi silinsin mi?", temizleKilo)}
-                className="min-h-[44px] rounded-xl border border-line bg-paper px-3 py-2 text-[12px] font-medium text-muted hover:text-clay hover:border-clay/40 transition-colors"
-              >
-                Kilo Geçmişini Sil
-              </button>
-              <button
-                type="button"
-                onClick={handleSifirla}
-                className={`min-h-[44px] rounded-xl px-3 py-2 text-[12px] font-medium transition-colors ${
-                  sifirlaOnay
-                    ? "bg-clay text-paper"
-                    : "border border-line bg-paper text-muted hover:text-clay hover:border-clay/40"
+                role="switch"
+                aria-checked={settings.voiceFeedback}
+                onClick={() => updateSetting("voiceFeedback", !settings.voiceFeedback)}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  settings.voiceFeedback ? "bg-emerald-600 dark:bg-emerald-500" : "bg-neutral-300 dark:bg-neutral-700"
                 }`}
               >
-                {sifirlaOnay ? "Onaylamak için tekrar tıkla" : "Cihazdaki Tüm Veriyi Sıfırla"}
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    settings.voiceFeedback ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
               </button>
             </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 p-3">
+              <div>
+                <p className="text-xs font-bold text-neutral-900 dark:text-neutral-100">Titreşim (Haptic)</p>
+                <p className="text-[11px] text-neutral-400">Başlatma, durdurma ve kilometre bildirimleri</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.haptics}
+                onClick={() => updateSetting("haptics", !settings.haptics)}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  settings.haptics ? "bg-emerald-600 dark:bg-emerald-500" : "bg-neutral-300 dark:bg-neutral-700"
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    settings.haptics ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Veri ve Sıfırlama */}
+        <div className="border-t border-neutral-100 dark:border-neutral-800/80 pt-4 space-y-3">
+          <div className="flex items-center gap-1.5">
+            <RotateCcw className="w-3.5 h-3.5 text-neutral-400" />
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+              Veri ve Sıfırlama
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={sor("Tüm antrenman geçmişi silinsin mi?", temizleAntrenman)}
+              className="min-h-[36px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 px-3 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:text-rose-500 hover:border-rose-500/30 transition-colors"
+            >
+              Antrenmanları Temizle
+            </button>
+            <button
+              type="button"
+              onClick={sor("Koç sohbet geçmişi silinsin mi?", temizleSohbet)}
+              className="min-h-[36px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 px-3 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:text-rose-500 hover:border-rose-500/30 transition-colors"
+            >
+              Sohbeti Temizle
+            </button>
+            <button
+              type="button"
+              onClick={sor("Kayıtlı tüm kilo geçmişi silinsin mi?", temizleKilo)}
+              className="min-h-[36px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 px-3 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:text-rose-500 hover:border-rose-500/30 transition-colors"
+            >
+              Kilo Geçmişini Sil
+            </button>
+            <button
+              type="button"
+              onClick={handleSifirla}
+              className={`min-h-[36px] rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
+                sifirlaOnay
+                  ? "bg-rose-600 text-white"
+                  : "border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 text-neutral-600 dark:text-neutral-300 hover:text-rose-500 hover:border-rose-500/30"
+              }`}
+            >
+              {sifirlaOnay ? "Onaylamak için tekrar tıkla" : "Tüm Cihaz Verisini Sıfırla"}
+            </button>
           </div>
         </div>
       </div>
