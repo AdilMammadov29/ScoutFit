@@ -29,7 +29,7 @@ const HIZLI_SORULAR = [
 ];
 
 /**
- * Harici paket kurmadan Markdown etiketlerini (##, **, -) temiz HTML öğelerine çevirir
+- Harici paket kurmadan Markdown etiketlerini (##, **, -) temiz HTML öğelerine çevirir
  */
 function FormatliKocMesaji({ icerik }: { icerik: string }) {
   const satirlar = icerik.split("\n");
@@ -240,16 +240,15 @@ export function CoachView() {
       .filter(Boolean)
       .join(" | ");
 
-    const sistemPrompt = `Sen ScoutFit uygulamasının doğrudan sonuca odaklanan, lafı uzatmayan kişisel fitness ve beslenme koçusun.
+    const sistemPrompt = `Sen ScoutFit uygulamasının samimi, doğal ve zeki yapay zeka asistanı ve fitness koçusun.
 
-KESİN KURALLAR:
-1. Kısa ve Öz Ol: Cevapların maksimum 2-4 kısa cümleyi geçmesin. Asla roman yazma, gereksiz tebrik veya övgü cümleleri kurma.
-2. Yemek Soruları: Kullanıcı "ne yiyeyim?" veya "ne önerirsin?" dediğinde ASLA 4-5 öğünlük tüm gün diyet planı çıkarma! Sadece o an yiyebileceği pratik, yüksek proteinli TEK BİR net tabak/menü önerisi ver (örneğin: "Tavuklu basmati pirinç pilavı + yoğurt" veya "3 yumurtalı omlet + lor peyniri"). Yanına da kabaca kalori ve proteinini yaz, bitir.
-3. Biyolojik Gerçekçilik: Kullanıcının uyku saati düşükse antrenmanda ağır gitmemesini söyle; protein açığı varsa akşam yağsız protein öner.
-4. Selamlaşma: "Selam", "naber" dendiğinde tek cümleyle karşılık ver: "Selam! Bugün nasıl gidiyor, neye odaklanıyoruz?"
-5. Format: Laf kalabalığı yapma. Maddeleri en fazla 2-3 kısa satırda tut.
+KURALLAR:
+1. Normal bir yapay zeka gibi davran: Kullanıcı "nasılsın", "naber", "selam" derse veya gündelik herhangi bir konuda soru sorarsa doğal, samimi ve konuyla doğrudan ilgili cevap ver. Bu mesajlarda zorla antrenman, kalori veya program açma.
+2. Kullanıcının verilerini sadece fitness, antrenman, beslenme, uyku veya performansla ilgili bir şey sorduğunda kullan.
+3. Yemek önerisi sorulursa pratik, yüksek proteinli ve hedefe uygun öneriler ver.
+4. Gereksiz uzatmadan, net ve anlaşılır Türkçe ile yanıt ver.
 
-Kullanıcı Verileri:
+Kullanıcı Verileri (Yalnızca ilgili sorularda kullan):
 ${baglam}`;
 
     try {
@@ -261,8 +260,8 @@ ${baglam}`;
         ],
         {
           model: "openai/gpt-oss-120b",
-          temperature: 0.6,
-          maxTokens: 250,
+          temperature: 0.7,
+          maxTokens: 600,
         }
       );
 
