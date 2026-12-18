@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import {
   CalendarDays,
   Dumbbell,
@@ -32,16 +32,16 @@ export function Shell() {
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex flex-col md:flex-row font-sans selection:bg-neutral-800 selection:text-white transition-colors duration-300">
       {/* 1. MASAÜSTÜ SIDEBAR */}
-      <aside className="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 z-50 border-r border-neutral-200/80 dark:border-neutral-800/80 bg-white/70 dark:bg-neutral-950/70 backdrop-blur-xl p-5">
+      <aside className="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 z-50 border-r border-neutral-200/80 dark:border-neutral-800/70 bg-white/70 dark:bg-neutral-950/80 backdrop-blur-xl p-5">
         <div className="flex items-center gap-2.5 px-2 py-1">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 font-bold text-xs tracking-tight shadow-sm transition-transform duration-200 hover:scale-105">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 font-bold text-xs tracking-tight shadow-sm ring-1 ring-black/5 dark:ring-white/15 transition-transform duration-200 hover:scale-105">
             SF
           </div>
-          <div>
-            <span className="text-sm font-bold tracking-tight text-neutral-900 dark:text-neutral-50 block leading-none">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-bold tracking-tight text-neutral-900 dark:text-neutral-50 leading-none">
               ScoutFit
             </span>
-            <span className="text-[10px] text-neutral-400 dark:text-neutral-500 block mt-1 leading-none font-mono">
+            <span className="rounded-full border border-neutral-200 dark:border-neutral-800 bg-neutral-100/80 dark:bg-neutral-900 px-1.5 py-0.5 text-[9px] font-mono font-medium text-neutral-500 dark:text-neutral-400 leading-none">
               v2.4
             </span>
           </div>
@@ -58,13 +58,18 @@ export function Shell() {
                 onClick={() => setActiveTab(id as Section)}
                 className={`group relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all duration-200 ease-out active:scale-[0.98] ${
                   isActive
-                    ? "bg-neutral-200/70 dark:bg-neutral-800/80 text-neutral-900 dark:text-neutral-50 shadow-sm"
+                    ? "bg-neutral-200/70 dark:bg-neutral-800/80 text-neutral-900 dark:text-neutral-50 shadow-sm ring-1 ring-inset ring-neutral-300/60 dark:ring-white/10"
                     : "text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100/70 dark:hover:bg-neutral-900/60 hover:text-neutral-900 dark:hover:text-neutral-200"
                 }`}
               >
+                {isActive && (
+                  <span className="absolute left-0 top-1/2 h-4 w-1 -translate-y-1/2 rounded-r-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)]" />
+                )}
                 <Icon
                   className={`w-4 h-4 transition-transform duration-200 group-hover:scale-110 ${
-                    isActive ? "stroke-[2.2] scale-105" : "stroke-[1.8]"
+                    isActive
+                      ? "stroke-[2.2] scale-105 text-neutral-900 dark:text-white"
+                      : "stroke-[1.8]"
                   }`}
                 />
                 <span>{label}</span>
@@ -142,12 +147,15 @@ export function Shell() {
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id as Section)}
-                className={`flex min-h-[44px] flex-1 flex-col items-center justify-center gap-1 transition-all duration-200 ease-out active:scale-90 ${
+                className={`relative flex min-h-[44px] flex-1 flex-col items-center justify-center gap-1 transition-all duration-200 ease-out active:scale-90 ${
                   isActive
                     ? "text-neutral-950 dark:text-neutral-50 font-semibold"
                     : "text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300"
                 }`}
               >
+                {isActive && (
+                  <span className="absolute -top-2 h-0.5 w-6 rounded-full bg-emerald-500" />
+                )}
                 <Icon
                   className={`w-5 h-5 transition-transform duration-200 ${
                     isActive ? "stroke-[2.2] scale-110" : "stroke-[1.6]"

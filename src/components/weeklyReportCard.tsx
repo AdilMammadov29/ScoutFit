@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Award, ChevronDown, ChevronUp, Sparkles, TrendingDown, TrendingUp, Moon, Droplet, Footprints } from "lucide-react";
+﻿import React, { useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { olusturHaftalikRapor } from "@/lib/weeklyReportEngine";
 import { useActivity } from "@/lib/activityStore";
 import { useIntelligence } from "@/lib/intelligenceStore";
@@ -26,75 +26,72 @@ export function WeeklyReportCard() {
   });
 
   return (
-    <div className="rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/60 p-4 font-sans shadow-sm space-y-3">
-      <div className="flex items-center justify-between cursor-pointer" onClick={() => setAcik(!acik)}>
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500">
-            <Award className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
-                Haftalık Biyolojik Rapor
-              </span>
-              <span className="rounded-full bg-emerald-500/10 px-2 py-0.2 text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                %{rapor.basariPuani} Uyum
-              </span>
-            </div>
-            <span className="text-[10px] font-mono text-neutral-400">
-              Son 7 günün genel özeti
+    <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 font-sans">
+      <button
+        type="button"
+        onClick={() => setAcik(!acik)}
+        className="flex w-full items-center justify-between text-left"
+      >
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+              Haftalık Özet
+            </span>
+            <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+              %{rapor.basariPuani} uyum
             </span>
           </div>
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+            Son 7 günün uyku, adım ve su ortalaması
+          </p>
         </div>
 
-        <button type="button" className="text-neutral-400 hover:text-neutral-200 p-1">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200/80 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400">
           {acik ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </button>
-      </div>
+        </span>
+      </button>
 
       {acik && (
-        <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800/80 space-y-3 animate-in fade-in duration-200">
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-neutral-50 dark:bg-neutral-950/40 p-2 border border-neutral-100 dark:border-neutral-800/50">
-              <div className="flex items-center justify-center gap-1 text-[10px] text-neutral-400">
-                <Moon className="w-3 h-3" />
-                <span>Ort. Uyku</span>
-              </div>
-              <span className="mt-0.5 text-xs font-bold tabular-nums text-neutral-800 dark:text-neutral-200 block">
+        <div className="mt-4 pt-4 border-t border-neutral-200/70 dark:border-neutral-800 space-y-4 animate-in fade-in duration-200">
+          <div className="grid grid-cols-3 divide-x divide-neutral-200/70 dark:divide-neutral-800">
+            <div className="pr-3">
+              <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block">
+                Ort. Uyku
+              </span>
+              <span className="mt-0.5 text-sm font-semibold tabular-nums text-neutral-900 dark:text-neutral-100 block">
                 {rapor.ortalamaUyku} saat
               </span>
             </div>
 
-            <div className="rounded-xl bg-neutral-50 dark:bg-neutral-950/40 p-2 border border-neutral-100 dark:border-neutral-800/50">
-              <div className="flex items-center justify-center gap-1 text-[10px] text-neutral-400">
-                <Footprints className="w-3 h-3" />
-                <span>Ort. Adım</span>
-              </div>
-              <span className="mt-0.5 text-xs font-bold tabular-nums text-neutral-800 dark:text-neutral-200 block">
+            <div className="px-3">
+              <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block">
+                Ort. Adım
+              </span>
+              <span className="mt-0.5 text-sm font-semibold tabular-nums text-neutral-900 dark:text-neutral-100 block">
                 {rapor.ortalamaGunlukAdim.toLocaleString()}
               </span>
             </div>
 
-            <div className="rounded-xl bg-neutral-50 dark:bg-neutral-950/40 p-2 border border-neutral-100 dark:border-neutral-800/50">
-              <div className="flex items-center justify-center gap-1 text-[10px] text-neutral-400">
-                <Droplet className="w-3 h-3" />
-                <span>Su Uyumu</span>
-              </div>
-              <span className="mt-0.5 text-xs font-bold tabular-nums text-neutral-800 dark:text-neutral-200 block">
+            <div className="pl-3">
+              <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block">
+                Su Uyumu
+              </span>
+              <span className="mt-0.5 text-sm font-semibold tabular-nums text-neutral-900 dark:text-neutral-100 block">
                 %{rapor.suUyumYuzdesi}
               </span>
             </div>
           </div>
 
-          <div className="rounded-xl bg-neutral-900 text-white dark:bg-neutral-950 p-3 text-xs leading-relaxed space-y-1">
-            <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-[11px]">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>AI Değerlendirmesi</span>
-            </div>
-            <p className="text-neutral-300 text-[11px]">{rapor.aiYorumu}</p>
+          <div className="rounded-2xl bg-neutral-50 dark:bg-neutral-950/60 border border-neutral-200/60 dark:border-neutral-800/80 p-3.5 space-y-1">
+            <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 block">
+              Genel Değerlendirme
+            </span>
+            <p className="text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed">
+              {rapor.aiYorumu}
+            </p>
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

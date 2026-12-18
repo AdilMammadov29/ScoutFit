@@ -1,11 +1,8 @@
-import { useState, type ReactNode } from "react";
+﻿import { useState, type ReactNode } from "react";
 import { useFit } from "../lib/store";
 import { useEkstra, type Birim, type KiloKaydi } from "../lib/extras";
 import type { Section } from "./shell";
 import {
-  User,
-  Target,
-  TrendingDown,
   Trash2,
   Plus,
   CheckCircle2,
@@ -15,7 +12,7 @@ import {
 
 const LB = 2.20462;
 const alanClass =
-  "w-full min-h-[40px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 px-3 py-2 text-xs text-neutral-900 dark:text-neutral-100 outline-none placeholder:text-neutral-400 focus:border-emerald-500 transition-colors";
+  "w-full min-h-[40px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950/60 px-3.5 py-2 text-xs text-neutral-900 dark:text-neutral-100 outline-none placeholder:text-neutral-400 focus:border-neutral-500 transition-colors";
 
 function sayiOku(metin: string): number | null {
   const n = Number(metin.replace(",", ".").trim());
@@ -39,7 +36,9 @@ function tarihKisa(iso: string) {
 function Alan({ etiket, children }: { etiket: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 text-[11px] font-semibold text-neutral-400 uppercase tracking-wider block">{etiket}</span>
+      <span className="mb-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400 block">
+        {etiket}
+      </span>
       {children}
     </label>
   );
@@ -77,15 +76,12 @@ function KisiselPanel() {
   };
 
   return (
-    <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm space-y-4">
-      <div className="flex items-center gap-2 border-b border-neutral-100 dark:border-neutral-800/80 pb-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-          <User className="w-4 h-4" />
-        </div>
-        <h2 className="text-base font-bold text-neutral-900 dark:text-neutral-50">Kişisel Bilgiler ve Ölçüler</h2>
-      </div>
+    <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 space-y-5">
+      <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">
+        Kişisel Bilgiler ve Ölçüler
+      </h2>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3.5 sm:grid-cols-2">
         <Alan etiket="Ad Soyad">
           <input
             className={alanClass}
@@ -135,7 +131,7 @@ function KisiselPanel() {
         <button
           type="button"
           onClick={kaydet}
-          className="min-h-[40px] rounded-xl bg-emerald-600 dark:bg-emerald-500 px-5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 active:scale-[0.99]"
+          className="min-h-[40px] rounded-xl bg-neutral-900 dark:bg-neutral-100 px-5 py-2 text-xs font-semibold text-white dark:text-neutral-950 transition-opacity hover:opacity-90 active:scale-[0.99]"
         >
           Kaydet
         </button>
@@ -150,7 +146,7 @@ function KisiselPanel() {
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -175,15 +171,12 @@ function HedeflerPanel() {
   };
 
   return (
-    <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm space-y-4">
-      <div className="flex items-center gap-2 border-b border-neutral-100 dark:border-neutral-800/80 pb-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-          <Target className="w-4 h-4" />
-        </div>
-        <h2 className="text-base font-bold text-neutral-900 dark:text-neutral-50">Dönemlik Hedefler</h2>
-      </div>
+    <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 space-y-5">
+      <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">
+        Dönemlik Hedefler
+      </h2>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3.5 sm:grid-cols-3">
         <Alan etiket="Haftalık Mesafe (km)">
           <input
             className={alanClass}
@@ -214,7 +207,7 @@ function HedeflerPanel() {
         <button
           type="button"
           onClick={kaydetHedefler}
-          className="min-h-[40px] rounded-xl bg-emerald-600 dark:bg-emerald-500 px-5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 active:scale-[0.99]"
+          className="min-h-[40px] rounded-xl bg-neutral-900 dark:bg-neutral-100 px-5 py-2 text-xs font-semibold text-white dark:text-neutral-950 transition-opacity hover:opacity-90 active:scale-[0.99]"
         >
           Hedefleri Güncelle
         </button>
@@ -225,7 +218,7 @@ function HedeflerPanel() {
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -278,7 +271,7 @@ function KiloGrafik({
         fill="none"
         stroke="currentColor"
         strokeWidth={2}
-        className="text-emerald-500"
+        className="text-neutral-900 dark:text-neutral-100"
       />
       {degerler.map((v, i) => (
         <circle
@@ -287,7 +280,7 @@ function KiloGrafik({
           cy={y(v)}
           r={4}
           fill="currentColor"
-          className="text-emerald-500"
+          className="text-neutral-900 dark:text-neutral-100"
         />
       ))}
       <text x={P} y={H - 6} className="fill-neutral-400 text-[10px] font-sans">
@@ -329,15 +322,19 @@ function KiloPanel() {
   const sonBes = kayitlar.slice(-5).reverse();
 
   return (
-    <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm space-y-4">
-      <div className="flex items-center gap-2 border-b border-neutral-100 dark:border-neutral-800/80 pb-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-          <TrendingDown className="w-4 h-4" />
-        </div>
-        <h2 className="text-base font-bold text-neutral-900 dark:text-neutral-50">Kilo ve Gelişim</h2>
+    <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 space-y-5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">
+          Kilo ve Gelişim
+        </h2>
+        {kayitlar.length >= 2 && (
+          <span className="text-xs font-semibold tabular-nums text-neutral-600 dark:text-neutral-300">
+            {fark > 0 ? "+" : ""}{sayiYaz(fark)} {birim}
+          </span>
+        )}
       </div>
 
-      <div className="rounded-xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/30 p-2">
+      <div className="rounded-2xl border border-neutral-200/70 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-950/40 p-2.5">
         <KiloGrafik
           kayitlar={kayitlar}
           hedef={profil?.hedefKilo}
@@ -346,16 +343,7 @@ function KiloPanel() {
         />
       </div>
 
-      {kayitlar.length >= 2 ? (
-        <div className="flex items-center justify-between rounded-xl bg-neutral-50 dark:bg-neutral-800/40 px-3.5 py-2.5 border border-neutral-100 dark:border-neutral-800/60">
-          <span className="text-xs text-neutral-400">Toplam Değişim</span>
-          <span className="text-xs font-bold tabular-nums text-neutral-900 dark:text-neutral-50">
-            {fark > 0 ? "+" : ""}{sayiYaz(fark)} {birim}
-          </span>
-        </div>
-      ) : null}
-
-      <div className="flex items-end gap-2 pt-1">
+      <div className="flex items-end gap-2">
         <div className="flex-1">
           <Alan etiket={`Bugünkü kilo (${birim})`}>
             <input
@@ -370,23 +358,21 @@ function KiloPanel() {
         <button
           type="button"
           onClick={ekle}
-          className="flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-600 dark:bg-emerald-500 px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 active:scale-[0.99] shrink-0"
+          className="flex min-h-[40px] items-center gap-1.5 rounded-xl bg-neutral-900 dark:bg-neutral-100 px-4 py-2 text-xs font-semibold text-white dark:text-neutral-950 transition-opacity hover:opacity-90 active:scale-[0.99] shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Ekle</span>
         </button>
       </div>
 
-      {not && (
-        <p className="text-xs text-rose-500">{not}</p>
-      )}
+      {not && <p className="text-xs text-rose-500">{not}</p>}
 
-      <div className="border-t border-neutral-100 dark:border-neutral-800/80 pt-2.5">
+      <div className="border-t border-neutral-200/70 dark:border-neutral-800 pt-3">
         {sonBes.length > 0 ? (
-          <ul className="divide-y divide-neutral-100 dark:divide-neutral-800/60">
+          <ul className="divide-y divide-neutral-200/70 dark:divide-neutral-800">
             {sonBes.map((k: any) => (
-              <li key={k.id} className="flex items-center justify-between py-2 text-xs">
-                <span className="text-neutral-400">{tarihKisa(k.tarih)}</span>
+              <li key={k.id} className="flex items-center justify-between py-2.5 text-xs">
+                <span className="text-neutral-500 dark:text-neutral-400">{tarihKisa(k.tarih)}</span>
                 <div className="flex items-center gap-2.5">
                   <span className="font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
                     {kiloYaz(k.kilo, birim)}
@@ -404,12 +390,12 @@ function KiloPanel() {
             ))}
           </ul>
         ) : (
-          <p className="py-2 text-center text-xs text-neutral-400">
+          <p className="py-2 text-center text-xs text-neutral-500 dark:text-neutral-400">
             Henüz geçmiş kayıt yok. Profilindeki kilo baz alınıyor.
           </p>
         )}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -418,33 +404,30 @@ export function ProfilView({ git }: { git: (s: Section) => void }) {
   const ad = useEkstra((s: any) => s.ad);
 
   return (
-    <div className="space-y-5 pb-16 font-sans text-neutral-900 dark:text-neutral-100">
+    <div className="space-y-6 pb-16 font-sans text-neutral-900 dark:text-neutral-100">
       {/* Üst Başlık */}
-      <div className="border-b border-neutral-200 dark:border-neutral-800 pb-3.5">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 block">
-          Kişisel Bilgiler
-        </span>
-        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50 mt-0.5">
+      <div>
+        <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+          Ölçüler, hedefler ve kilo gelişimi
+        </p>
+        <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50 mt-0.5">
           {ad ? ad : "Profil"}
         </h1>
-        <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-          Fiziksel ölçülerin, hedeflerin ve gelişim grafiğin.
-        </p>
       </div>
 
       <div className="space-y-5">
         {!profil ? (
-          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 text-center shadow-sm">
-            <p className="text-xs text-neutral-400">Önce ölçülerini kaydet.</p>
+          <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-6 text-center">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">Önce ölçülerini kaydet.</p>
             <button
               type="button"
               onClick={() => git("goal")}
-              className="mt-3.5 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-600 dark:bg-emerald-500 px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 active:scale-[0.99]"
+              className="mt-3.5 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-neutral-900 dark:bg-neutral-100 px-4 py-2 text-xs font-semibold text-white dark:text-neutral-950 transition-opacity hover:opacity-90 active:scale-[0.99]"
             >
               <span>Hedefe Git</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
-          </div>
+          </section>
         ) : (
           <>
             <KisiselPanel />

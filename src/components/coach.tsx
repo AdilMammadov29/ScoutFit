@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo, type KeyboardEvent } from "react";
+﻿import { useState, useRef, useEffect, useMemo, type KeyboardEvent } from "react";
 import { profildenHesap } from "../lib/engine";
 import { useFit } from "../lib/store";
 import { useOgun } from "../lib/ogun";
@@ -28,9 +28,6 @@ const HIZLI_SORULAR = [
   "Antrenman hacmimi artırmalı mıyım?",
 ];
 
-/**
-- Harici paket kurmadan Markdown etiketlerini (##, **, -) temiz HTML öğelerine çevirir
- */
 function FormatliKocMesaji({ icerik }: { icerik: string }) {
   const satirlar = icerik.split("\n");
 
@@ -40,20 +37,17 @@ function FormatliKocMesaji({ icerik }: { icerik: string }) {
         const kirpilmis = satir.trim();
         if (!kirpilmis) return <div key={idx} className="h-1" />;
 
-        // ## Başlık kontrolü
         if (kirpilmis.startsWith("## ")) {
           return (
-            <h3 key={idx} className="text-base font-bold text-neutral-900 dark:text-neutral-50 pt-1">
+            <h3 key={idx} className="text-base font-semibold text-neutral-900 dark:text-neutral-50 pt-1">
               {kirpilmis.replace(/^##\s+/, "")}
             </h3>
           );
         }
 
-        // - Liste maddesi kontrolü
         const listeMaddesi = kirpilmis.startsWith("- ") || kirpilmis.startsWith("* ");
         const anaMetin = listeMaddesi ? kirpilmis.replace(/^[-*]\s+/, "") : kirpilmis;
 
-        // **kalın** metinleri ayrıştırma
         const parcalar = anaMetin.split(/(\*\*[^*]+\*\*)/g).map((parca, pIdx) => {
           if (parca.startsWith("**") && parca.endsWith("**")) {
             return (
@@ -68,7 +62,7 @@ function FormatliKocMesaji({ icerik }: { icerik: string }) {
         if (listeMaddesi) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-1">
-              <span className="text-emerald-600 dark:text-emerald-400 font-bold shrink-0">•</span>
+              <span className="text-neutral-400 font-bold shrink-0">•</span>
               <span>{parcalar}</span>
             </div>
           );
@@ -93,7 +87,6 @@ export function CoachView() {
   const telafiPlani = useIntelligence((s) => s.telafiPlani);
   const sonYorgunluk = useIntelligence((s) => s.yorgunlukKayitlari[0]);
 
-  // Canlı Besin ve Kalori Durumu
   const bugunStr = new Date().toISOString().split("T")[0];
   const { alinanKalori, alinanProtein } = useMemo(() => {
     if (!Array.isArray(ogunler) || ogunler.length === 0) return { alinanKalori: 0, alinanProtein: 0 };
@@ -299,15 +292,15 @@ ${baglam}`;
   const sadeceKarsilamaVar = mesajlar.length === 1 && mesajlar[0].id === "ilk-karsilama";
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-140px)] max-w-3xl flex-col space-y-4 font-sans text-neutral-900 dark:text-neutral-100">
+    <div className="mx-auto flex h-[calc(100vh-140px)] max-w-3xl flex-col space-y-5 font-sans text-neutral-900 dark:text-neutral-100">
       {/* Üst Başlık */}
-      <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50">Koç</h1>
-          <p className="text-[12px] text-neutral-500 dark:text-neutral-400">
-            Haftalık antrenman, uyku toparlanması, su ve beslenme verilerin bağlama eklendi.
-          </p>
-        </div>
+      <div>
+        <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+          Antrenman, uyku ve beslenme verilerin bağlı
+        </p>
+        <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50 mt-0.5">
+          Koç
+        </h1>
       </div>
 
       {/* Mesaj Akışı */}
@@ -330,13 +323,13 @@ ${baglam}`;
             </div>
 
             {m.gonderen === "kullanici" ? (
-              <div className="relative max-w-[85%] rounded-2xl bg-emerald-700 dark:bg-emerald-600 px-4 py-2.5 text-[14px] leading-relaxed text-white shadow-sm whitespace-pre-line">
+              <div className="relative max-w-[85%] rounded-2xl bg-neutral-900 dark:bg-neutral-100 px-4 py-2.5 text-[14px] leading-relaxed text-white dark:text-neutral-950 whitespace-pre-line">
                 {m.metin}
               </div>
             ) : (
-              <div className="group relative max-w-[92%] rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 p-4 shadow-sm">
+              <div className="group relative max-w-[92%] rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-4">
                 <FormatliKocMesaji icerik={m.metin} />
-                <div className="mt-2.5 flex items-center gap-2 border-t border-neutral-100 dark:border-neutral-800/60 pt-2">
+                <div className="mt-2.5 flex items-center gap-2 border-t border-neutral-200/70 dark:border-neutral-800 pt-2">
                   <button
                     type="button"
                     onClick={() => kopyala(m.id, m.metin)}
@@ -344,8 +337,8 @@ ${baglam}`;
                   >
                     {kopyalananId === m.id ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                        <span className="text-emerald-600 dark:text-emerald-400">Kopyalandı</span>
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        <span className="text-emerald-500">Kopyalandı</span>
                       </>
                     ) : (
                       <>
@@ -365,7 +358,7 @@ ${baglam}`;
             <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse [animation-delay:-0.3s]"></span>
             <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse [animation-delay:-0.15s]"></span>
             <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse"></span>
-            <span className="ml-2 text-[12px]">Koç yanıtlıyor...</span>
+            <span className="ml-2 text-xs">Koç yanıtlıyor...</span>
           </div>
         )}
 
@@ -374,7 +367,7 @@ ${baglam}`;
 
       {/* Hata Bildirimi */}
       {hata && (
-        <div className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-[13px] text-rose-600 dark:text-rose-400">
+        <div className="flex items-center gap-2 rounded-2xl border border-rose-500/20 bg-rose-500/5 px-4 py-3 text-xs text-rose-500">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span className="leading-snug">{hata}</span>
         </div>
@@ -383,8 +376,8 @@ ${baglam}`;
       {/* Hızlı Sorular */}
       {sadeceKarsilamaVar ? (
         <div className="space-y-2 py-1">
-          <span className="text-[12px] font-medium text-neutral-500 dark:text-neutral-400 block mb-1">
-            Önerilen Sorular:
+          <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400 block">
+            Önerilen sorular
           </span>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {HIZLI_SORULAR.map((item) => (
@@ -393,7 +386,7 @@ ${baglam}`;
                 type="button"
                 onClick={() => soruyuGonder(item)}
                 disabled={yukleniyor}
-                className="flex min-h-[42px] items-center rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3.5 py-2 text-left text-[13px] text-neutral-800 dark:text-neutral-200 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors disabled:opacity-50"
+                className="flex min-h-[44px] items-center rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 px-4 py-2.5 text-left text-xs text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800/80 transition-colors disabled:opacity-50"
               >
                 {item}
               </button>
@@ -408,7 +401,7 @@ ${baglam}`;
               type="button"
               onClick={() => soruyuGonder(item)}
               disabled={yukleniyor}
-              className="whitespace-nowrap rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-1.5 text-[12px] text-neutral-600 dark:text-neutral-300 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors active:scale-95 disabled:opacity-50"
+              className="whitespace-nowrap rounded-full border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900/70 px-3.5 py-1.5 text-xs text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors active:scale-95 disabled:opacity-50"
             >
               {item}
             </button>
@@ -417,7 +410,7 @@ ${baglam}`;
       )}
 
       {/* Giriş Alanı */}
-      <div className="relative flex items-center gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-2 shadow-sm focus-within:border-emerald-500 transition-colors">
+      <div className="relative flex items-center gap-2 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900/80 p-2 focus-within:border-neutral-400 dark:focus-within:border-neutral-600 transition-colors">
         <button
           type="button"
           onClick={sesleDinle}
@@ -437,7 +430,7 @@ ${baglam}`;
           onChange={(e) => setSoru(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={dinleniyor ? "Dinleniyor..." : "Bir şey sor..."}
-          className="flex-1 resize-none bg-transparent py-2 px-1 text-[14px] leading-normal text-neutral-900 dark:text-neutral-100 outline-none placeholder:text-neutral-400 max-h-32"
+          className="flex-1 resize-none bg-transparent py-2 px-1 text-sm leading-normal text-neutral-900 dark:text-neutral-100 outline-none placeholder:text-neutral-400 max-h-32"
         />
 
         <button
@@ -445,7 +438,7 @@ ${baglam}`;
           onClick={() => soruyuGonder(soru)}
           disabled={yukleniyor || !soru.trim()}
           aria-label="Gönder"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-700 dark:bg-emerald-600 text-white transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-30"
         >
           <ArrowUp className="w-5 h-5" />
         </button>
