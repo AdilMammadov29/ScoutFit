@@ -94,7 +94,7 @@ export function AuthView() {
   };
 
   return (
-    <div className="min-h-screen bg-stone-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex flex-col justify-between items-center px-6 py-12 select-none font-sans transition-colors duration-200">
+    <div className="min-h-screen bg-stone-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex flex-col justify-between items-center px-6 pt-safe-screen pb-safe-screen select-none font-sans transition-colors duration-200">
       <div className="w-full max-w-sm flex flex-col items-center pt-8">
         {/* Monogram Logo */}
         <div className="w-14 h-14 rounded-2xl bg-emerald-800 dark:bg-emerald-600 text-stone-50 flex items-center justify-center mb-8 shadow-sm">

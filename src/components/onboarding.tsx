@@ -116,7 +116,7 @@ export function OnboardingView({ onComplete }: { onComplete: () => void }) {
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col justify-between select-none font-sans transition-colors duration-150">
       {/* Üst İlerleme Çubuğu */}
-      <div className="w-full px-6 pt-6">
+      <div className="w-full px-6 pt-safe-screen">
         <div className="flex items-center justify-between mb-4 h-8">
           {step > 0 ? (
             <button
@@ -900,7 +900,7 @@ export function OnboardingView({ onComplete }: { onComplete: () => void }) {
       </div>
 
       {/* Alt Buton Standardı */}
-      <div className="w-full px-6 pb-8 pt-4 bg-paper border-t border-line">
+      <div className="w-full px-6 pb-safe-screen pt-4 bg-paper border-t border-line">
         <button
           onClick={handleNext}
           className="w-full min-h-[48px] rounded-xl bg-pine text-paper font-medium text-[14px] active:scale-[0.99] transition-all flex items-center justify-center shadow-sm hover:opacity-95"

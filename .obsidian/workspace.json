@@ -1,0 +1,208 @@
+{
+  "main": {
+    "id": "b319df1325b08a4c",
+    "type": "split",
+    "children": [
+      {
+        "id": "a35c9962126f06ca",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "de5db9803885df09",
+            "type": "leaf",
+            "state": {
+              "type": "empty",
+              "state": {},
+              "icon": "lucide-file",
+              "title": "Yeni sekme"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "04f09c21aef7048c",
+    "type": "split",
+    "children": [
+      {
+        "id": "513ba318126e4b0f",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "b1e163cd3104c59d",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Dosya Gezgini"
+            }
+          },
+          {
+            "id": "3824a7907ad1f5af",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Ara"
+            }
+          },
+          {
+            "id": "9112ad76321ded84",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Yer İmleri"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "707c43b1b3c8161b",
+    "type": "split",
+    "children": [
+      {
+        "id": "2b2349989a50a776",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "1591aa542398a2cf",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Geri Bağlantılar"
+            }
+          },
+          {
+            "id": "28f36b48c1291d52",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Giden bağlantılar"
+            }
+          },
+          {
+            "id": "3d50ca09bc2661b2",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Etiketler"
+            }
+          },
+          {
+            "id": "cb2daedaab03a486",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "Tüm özellikler"
+            }
+          },
+          {
+            "id": "7af00c19378384e3",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Anahat"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Hızlı geçişi aç": false,
+      "graph:Grafik görünümünü aç": false,
+      "canvas:Yeni tuval oluşturun": false,
+      "daily-notes:Bugünün Notunu Aç": false,
+      "templates:Şablon ekle": false,
+      "command-palette:Komut paletini aç": false,
+      "bases:Yeni taban oluştur": false
+    }
+  },
+  "active": "de5db9803885df09",
+  "lastOpenFiles": [
+    "dist/assets/web-Dk11sGX4.js",
+    "dist/assets/web-CEshk8_z.js",
+    "dist/assets/web-BndABdu7.js",
+    "dist/assets/index-BokOWQl8.css",
+    "dist/assets/index-DJzGa24H.js",
+    "dist/assets/esm-fCg95TZh.js",
+    "dist/assets",
+    "src/components/offlineSyncBanner.tsx",
+    "src/lib/offlineQueue.ts",
+    "src/components/weeklySmartSummaryCard.tsx",
+    "src/components/fridgeRecipeModal.tsx",
+    "dist/icon-512.png",
+    "dist/icon-192.png",
+    "dist/favicon.svg",
+    "dist/apple-touch-icon.png",
+    "public/favicon.svg",
+    "public/icon-512.png",
+    "public/icon-192.png",
+    "public/apple-touch-icon.png",
+    "node_modules/@capacitor/geolocation/android/build/intermediates/merged_res/release/mergeReleaseResources/drawable-xxxhdpi-v4/abc_text_select_handle_right_mtrl.png",
+    "node_modules/@capacitor/geolocation/android/build/intermediates/merged_res/release/mergeReleaseResources/drawable-xxxhdpi-v4/abc_text_select_handle_left_mtrl.png"
+  ]
+}

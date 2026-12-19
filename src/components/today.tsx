@@ -1,5 +1,5 @@
-﻿import React, { useMemo, useState } from "react";
-import { useFit } from "@/lib/store";
+import React, { useEffect, useMemo, useState } from "react";
+import { useFit, bosTakipKaydiMi } from "@/lib/store";
 import { useOgun } from "@/lib/ogun";
 import { useActivity } from "@/lib/activityStore";
 import { useIntelligence } from "@/lib/intelligenceStore";
@@ -14,6 +14,7 @@ import { IntelligenceInsightsCard } from "./intelligenceInsightsCard";
 import { HydrationCard } from "./hydrationCard";
 import { calistirKararMotoru } from "@/lib/decisionEngine";
 import { WeeklyReportCard } from "./weeklyReportCard";
+import { WeeklySmartSummaryCard } from "./weeklySmartSummaryCard";
 import { Scale, X, Plus } from "lucide-react";
 
 function ProgressRing({
@@ -98,37 +99,34 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
       return {
         seviye: "Düşük",
         skor: 48,
-        renk: "text-amber-500 dark:text-amber-400",
-        ringRenk: "stroke-amber-500",
-        baslik: "Düşük Toparlanma",
-        tavsiye:
-          "Ağır tükeniş setlerinden kaçın, tempoyu hafif tut ve gün içinde su tüketimini artır.",
-        antrenmanEtkisi: "Hafif / Toparlanma",
+        renk: "text-neutral-600 dark:text-neutral-400",
+        ringRenk: "stroke-neutral-400 dark:stroke-neutral-500",
+        baslik: "Yorgun",
+        tavsiye: "Ağır setleri azaltıp su tüketimini yüksek tut.",
+        antrenmanEtkisi: "Hafif Tempo",
         kaloriAyar: 100,
       };
     }
     if (uyku < 7.5) {
       return {
-        seviye: "Dengeli",
+        seviye: "Normal",
         skor: 78,
-        renk: "text-sky-500 dark:text-sky-400",
-        ringRenk: "stroke-sky-500",
-        baslik: "Normal Tempo",
-        tavsiye:
-          "Toparlanma iyi durumda. Planladığın antrenman programına ve set aralıklarına normal şekilde devam edebilirsin.",
-        antrenmanEtkisi: "Standart Hacim",
+        renk: "text-neutral-700 dark:text-neutral-300",
+        ringRenk: "stroke-emerald-600 dark:stroke-emerald-500",
+        baslik: "Dengeli",
+        tavsiye: "Planladığın antrenman programına normal şekilde devam edebilirsin.",
+        antrenmanEtkisi: "Normal Tempo",
         kaloriAyar: 0,
       };
     }
     return {
-      seviye: "Yüksek",
+      seviye: "İyi",
       skor: 96,
-      renk: "text-emerald-500 dark:text-emerald-400",
-      ringRenk: "stroke-emerald-500",
-      baslik: "Yüksek Hazırlık",
-      tavsiye:
-        "Uyku ve toparlanma çok iyi. Ana hareketlerde ağırlık artırmak veya yeni rekor denemek için uygun bir gün.",
-      antrenmanEtkisi: "Yüksek Şiddet",
+      renk: "text-emerald-600 dark:text-emerald-400",
+      ringRenk: "stroke-emerald-600 dark:stroke-emerald-500",
+      baslik: "Dinç",
+      tavsiye: "Ana hareketlerde ağırlık veya tekrar artışı deneyebilirsin.",
+      antrenmanEtkisi: "Tam Tempo",
       kaloriAyar: 0,
     };
   }, [bugunUykuSaat]);
@@ -161,12 +159,34 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
   const hedefProtein = Math.round((profil?.kilo || 75) * 1.8);
   const proteinYuzdesi = Math.min(100, Math.round((alinanProtein / Math.max(1, hedefProtein)) * 100));
 
+  // Hiç adım atılmadan kapatılmış boş pedometre/GPS başlatma kaydı varsa temizle
+  useEffect(() => {
+    if (!Array.isArray(antrenmanlar) || antrenmanlar.length === 0) return;
+    const bosKayitlar = antrenmanlar.filter((a) => bosTakipKaydiMi(a));
+    if (bosKayitlar.length > 0) {
+      const sil = useFit.getState().silAntrenman;
+      bosKayitlar.forEach((k) => sil(k.id));
+    }
+  }, [antrenmanlar]);
+
   const adimYakilan = Math.round((istatistik.gunlukAdim || 0) * 0.04);
   const antrenmanYakilan = useMemo(() => {
     if (!antrenmanlar || !Array.isArray(antrenmanlar)) return 0;
     return antrenmanlar
-      .filter((a: any) => !a.tarih || a.tarih.startsWith(bugunStr))
-      .reduce((toplam: number, a: any) => toplam + (Number(a.yakilanKalori) || (Number(a.sureDk) || 0) * 6), 0);
+      .filter((a: any) => !bosTakipKaydiMi(a) && (!a.tarih || a.tarih.startsWith(bugunStr)))
+      .reduce((toplam: number, a: any) => {
+        if (typeof a.yakilanKalori === "number" && Number.isFinite(a.yakilanKalori)) {
+          return toplam + Math.max(0, a.yakilanKalori);
+        }
+        const pedometreEslesme =
+          typeof a.hareketler === "string"
+            ? a.hareketler.match(/^Pedometre Takibi:.*?·\s*(\d+)\s*kcal\b/i)
+            : null;
+        if (pedometreEslesme) {
+          return toplam + (Number(pedometreEslesme[1]) || 0);
+        }
+        return toplam + (Number(a.sureDk) || 0) * 6;
+      }, 0);
   }, [antrenmanlar, bugunStr]);
 
   const toplamYakilan = adimYakilan + antrenmanYakilan;
@@ -239,14 +259,14 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
   };
 
   return (
-    <div className="space-y-6 pb-16 font-sans text-neutral-900 dark:text-neutral-100">
+    <div className="space-y-4 pb-12 font-sans text-neutral-900 dark:text-neutral-100">
       {/* 1. ÜST BAŞLIK & TARTI BUTONU */}
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">
             {bugunEtiket}
           </p>
-          <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50 mt-0.5">
+          <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50 mt-0.5">
             Bugün
           </h1>
         </div>
@@ -254,32 +274,32 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
         <button
           type="button"
           onClick={() => setTartiModalAcik(true)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
         >
           <Scale className="w-3.5 h-3.5 text-neutral-400" />
           <span>{profil?.kilo ? `${profil.kilo} kg` : "Tartı Gir"}</span>
         </button>
       </div>
 
-      {/* 2. HERO BENTO GRID: HAZIRLIK • KALORİ • HAREKET & PROTEİN */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* BENTO 1: HAZIRLIK HALKASI + UYKU */}
-        <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 flex flex-col justify-between gap-4">
+      {/* 2. ÖZET KARTLAR */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {/* KART 1: TOPARLANMA & UYKU */}
+        <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 flex flex-col justify-between gap-3.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-              Hazırlık
+              Toparlanma
             </span>
             <span className={`text-xs font-semibold ${toparlanmaDurumu.renk}`}>
               {toparlanmaDurumu.seviye}
             </span>
           </div>
 
-          <div className="flex flex-col items-center py-1">
-            <ProgressRing value={toparlanmaDurumu.skor} size={118} strokeWidth={9} colorClass={toparlanmaDurumu.ringRenk}>
-              <span className="text-2xl font-bold tracking-tight tabular-nums text-neutral-900 dark:text-neutral-50">
+          <div className="flex flex-col items-center py-0.5">
+            <ProgressRing value={toparlanmaDurumu.skor} size={110} strokeWidth={8} colorClass={toparlanmaDurumu.ringRenk}>
+              <span className="text-xl font-bold tracking-tight tabular-nums text-neutral-900 dark:text-neutral-50">
                 %{toparlanmaDurumu.skor}
               </span>
-              <span className="text-[10px] font-medium text-neutral-500 dark:text-neutral-400 mt-0.5">
+              <span className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5">
                 {toparlanmaDurumu.baslik}
               </span>
             </ProgressRing>
@@ -292,15 +312,15 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
                 {bugunUykuSaat === 9 ? "9+ saat" : `${bugunUykuSaat || 7} saat`}
               </span>
             </div>
-            <div className="grid grid-cols-5 gap-1 rounded-xl bg-neutral-100 dark:bg-neutral-950/70 p-1">
+            <div className="grid grid-cols-5 gap-1 rounded-lg bg-neutral-100 dark:bg-neutral-950 p-1">
               {[5, 6, 7, 8, 9].map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => uykuGuncelle(s)}
-                  className={`py-1 text-[11px] font-medium rounded-lg transition-colors ${
+                  className={`py-1 text-[11px] font-medium rounded-md transition-colors ${
                     (bugunUykuSaat || 7) === s
-                      ? "bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white shadow-xs"
+                      ? "bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white"
                       : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
                   }`}
                 >
@@ -311,8 +331,8 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
           </div>
         </section>
 
-        {/* BENTO 2: KALORİ HALKASI */}
-        <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 flex flex-col justify-between gap-4">
+        {/* KART 2: KALORİ */}
+        <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 flex flex-col justify-between gap-3.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
               Kalori
@@ -321,7 +341,7 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
               <button
                 type="button"
                 onClick={() => git("meals")}
-                className="inline-flex items-center gap-1 rounded-full bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 px-2.5 py-1 text-[11px] font-medium text-neutral-800 dark:text-neutral-100 transition-colors"
+                className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/70 hover:bg-neutral-100 dark:hover:bg-neutral-800 px-2.5 py-1 text-[11px] font-medium text-neutral-800 dark:text-neutral-100 transition-colors"
               >
                 <Plus className="w-3 h-3" />
                 <span>Ekle</span>
@@ -329,17 +349,17 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
             )}
           </div>
 
-          <div className="flex flex-col items-center py-1">
+          <div className="flex flex-col items-center py-0.5">
             <ProgressRing
               value={kaloriYuzdesi}
-              size={118}
-              strokeWidth={9}
-              colorClass={kaloriYuzdesi > 100 ? "stroke-rose-500" : "stroke-orange-500"}
+              size={110}
+              strokeWidth={8}
+              colorClass={kaloriYuzdesi > 100 ? "stroke-rose-500" : "stroke-neutral-900 dark:stroke-neutral-100"}
             >
-              <span className="text-2xl font-bold tracking-tight tabular-nums text-neutral-900 dark:text-neutral-50">
+              <span className="text-xl font-bold tracking-tight tabular-nums text-neutral-900 dark:text-neutral-50">
                 {kalanKalori.toLocaleString()}
               </span>
-              <span className="text-[10px] font-medium text-neutral-500 dark:text-neutral-400 mt-0.5">
+              <span className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5">
                 kcal kaldı
               </span>
             </ProgressRing>
@@ -367,8 +387,8 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
           </div>
         </section>
 
-        {/* BENTO 3: ADIM & PROTEİN */}
-        <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 flex flex-col justify-between gap-5">
+        {/* KART 3: ADIM & PROTEİN */}
+        <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 flex flex-col justify-between gap-4">
           {/* Adım */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
@@ -421,37 +441,37 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
         </section>
       </div>
 
-      {/* 3. GÜNLÜK REHBER ŞERİDİ (ANTRENMAN & KALORİ DENGESİ) */}
-      <section className="rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/50 p-4 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200/70 dark:divide-neutral-800">
-        <div className="pb-3 sm:pb-0 sm:pr-5">
+      {/* 3. GÜNLÜK NOTLAR ŞERİDİ */}
+      <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3.5 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200 dark:divide-neutral-800">
+        <div className="pb-2.5 sm:pb-0 sm:pr-4">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
-              Antrenman Hedefi
+              Antrenman
             </span>
             <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
               {toparlanmaDurumu.antrenmanEtkisi}
             </span>
           </div>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed mt-1.5">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed mt-1">
             {toparlanmaDurumu.tavsiye}
           </p>
         </div>
 
-        <div className="pt-3 sm:pt-0 sm:pl-5">
+        <div className="pt-2.5 sm:pt-0 sm:pl-4">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
-              Kalori Dengesi
+              Kalori
             </span>
             <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
               {toparlanmaDurumu.kaloriAyar > 0
-                ? `+${toparlanmaDurumu.kaloriAyar} kcal eklendi`
-                : "Standart hedef"}
+                ? `+${toparlanmaDurumu.kaloriAyar} kcal`
+                : "Normal hedef"}
             </span>
           </div>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed mt-1.5">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed mt-1">
             {toparlanmaDurumu.kaloriAyar > 0
-              ? "Az uyku sonrası iştah artışını dengelemek için günlük bütçeye esneklik eklendi."
-              : "Günlük kalori ve protein hedeflerine normal şekilde devam edebilirsin."}
+              ? "Az uyku nedeniyle günlük hedefe küçük bir pay eklendi."
+              : "Günlük kalori ve protein hedefine normal şekilde devam et."}
           </p>
         </div>
       </section>
@@ -527,7 +547,8 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
         </div>
       )}
 
-      {/* 7. HAFTALIK RAPOR KARTI */}
+      {/* 7. HAFTALIK OTOMATİK AKILLI ÖZET & RAPOR KARTLARI */}
+      <WeeklySmartSummaryCard />
       <WeeklyReportCard />
     </div>
   );

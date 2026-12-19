@@ -53,37 +53,27 @@ export function MetabolicSyncCard({ syncVeri }: Props) {
   // 1. Durum: Kalori Adaptasyonu Önerisi (Asıl Mühendislik Kartı)
   if (syncVeri.durum === "adaptasyon_oner") {
     return (
-      <div className="rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-neutral-900 text-white p-4 font-sans space-y-3 shadow-sm">
+      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 font-sans space-y-2.5">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400">
-              <Activity className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 block leading-tight">
-                Akıllı Metabolik Kalibrasyon
-              </span>
-              <span className="text-xs font-bold text-white">
-                Bütçe Güncelleme Önerisi
-              </span>
-            </div>
-          </div>
-          <span className="inline-flex items-center rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-400 font-mono">
+          <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+            Kalori Hedefi Önerisi
+          </span>
+          <span className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400">
             {syncVeri.farkKalori > 0 ? `+${syncVeri.farkKalori}` : syncVeri.farkKalori} kcal
           </span>
         </div>
 
-        <p className="text-[12px] text-neutral-300 leading-relaxed">
+        <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
           {syncVeri.sebep}
         </p>
 
-        <div className="flex items-center justify-between pt-1 border-t border-neutral-800 text-xs">
+        <div className="flex items-center justify-between pt-2 border-t border-neutral-200 dark:border-neutral-800 text-xs">
           <div className="flex items-center gap-2">
             <span className="text-neutral-400 line-through tabular-nums font-mono">
               {syncVeri.mevcutButce} kcal
             </span>
-            <ArrowRight className="w-3 h-3 text-neutral-500" />
-            <span className="text-emerald-400 font-bold tabular-nums font-mono">
+            <ArrowRight className="w-3 h-3 text-neutral-400" />
+            <span className="text-neutral-900 dark:text-neutral-100 font-semibold tabular-nums font-mono">
               {syncVeri.onerilenButce} kcal
             </span>
           </div>
@@ -91,10 +81,10 @@ export function MetabolicSyncCard({ syncVeri }: Props) {
           <button
             type="button"
             onClick={handleButceGuncelle}
-            className="flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-xs font-semibold transition-all active:scale-95"
+            className="flex items-center gap-1.5 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 px-3 py-1.5 text-xs font-semibold hover:opacity-90 transition-opacity"
           >
             <Check className="w-3.5 h-3.5" />
-            <span>Onayla</span>
+            <span>Güncelle</span>
           </button>
         </div>
       </div>

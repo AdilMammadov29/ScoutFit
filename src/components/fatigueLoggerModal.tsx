@@ -23,21 +23,18 @@ export function FatigueLoggerModal({ acik, onKapat }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 font-sans">
       <div className="w-full max-w-sm rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800 pb-3">
-          <div className="flex items-center gap-2">
-            <Activity className="w-4 h-4 text-neutral-400" />
-            <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
-              Antrenman Sonrası Biyolojik Geribildirim
-            </h3>
-          </div>
-          <button type="button" onClick={onKapat} className="text-neutral-400 hover:text-neutral-200">
+        <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-2.5">
+          <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+            Antrenman Sonrası Durum
+          </h3>
+          <button type="button" onClick={onKapat} className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="space-y-3 text-xs">
           <div>
-            <label className="text-neutral-500 block mb-1">Enerji Seviyesi (1: Bitik, 5: Zirvede): <strong>{enerji}</strong></label>
+            <label className="text-neutral-500 block mb-1">Enerji (1–5): <strong>{enerji}</strong></label>
             <input
               type="range"
               min="1"
@@ -49,7 +46,7 @@ export function FatigueLoggerModal({ acik, onKapat }: Props) {
           </div>
 
           <div>
-            <label className="text-neutral-500 block mb-1">Kas Ağrısı/DOMS (1: Yok, 5: Çok Şiddetli): <strong>{kasAgrisi}</strong></label>
+            <label className="text-neutral-500 block mb-1">Kas Ağrısı (1–5): <strong>{kasAgrisi}</strong></label>
             <input
               type="range"
               min="1"
@@ -61,7 +58,7 @@ export function FatigueLoggerModal({ acik, onKapat }: Props) {
           </div>
 
           <div>
-            <label className="text-neutral-500 block mb-1">Antrenman Zorluğu (RPE 1-10): <strong>{rpe}</strong></label>
+            <label className="text-neutral-500 block mb-1">Zorluk / RPE (1–10): <strong>{rpe}</strong></label>
             <input
               type="range"
               min="1"
@@ -76,10 +73,10 @@ export function FatigueLoggerModal({ acik, onKapat }: Props) {
         <button
           type="button"
           onClick={handleKaydet}
-          className="w-full flex items-center justify-center gap-2 rounded-xl bg-neutral-900 dark:bg-neutral-100 py-2.5 text-xs font-bold text-white dark:text-neutral-950 hover:opacity-90 transition-opacity"
+          className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-neutral-900 dark:bg-neutral-100 py-2 text-xs font-semibold text-white dark:text-neutral-950 hover:opacity-90 transition-opacity"
         >
           <Check className="w-3.5 h-3.5" />
-          <span>Sisteme Kaydet</span>
+          <span>Kaydet</span>
         </button>
       </div>
     </div>

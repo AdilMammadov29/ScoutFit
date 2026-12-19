@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { olusturHaftalikRapor } from "@/lib/weeklyReportEngine";
 import { useActivity } from "@/lib/activityStore";
@@ -26,34 +26,29 @@ export function WeeklyReportCard() {
   });
 
   return (
-    <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 font-sans">
+    <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 font-sans">
       <button
         type="button"
         onClick={() => setAcik(!acik)}
         className="flex w-full items-center justify-between text-left"
       >
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-              Haftalık Özet
-            </span>
-            <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-              %{rapor.basariPuani} uyum
-            </span>
-          </div>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-            Son 7 günün uyku, adım ve su ortalaması
-          </p>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+            Uyku, Adım ve Su Ortalaması
+          </span>
+          <span className="rounded-md bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-[11px] font-medium tabular-nums text-neutral-600 dark:text-neutral-300">
+            %{rapor.basariPuani}
+          </span>
         </div>
 
-        <span className="flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200/80 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400">
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400">
           {acik ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </span>
       </button>
 
       {acik && (
-        <div className="mt-4 pt-4 border-t border-neutral-200/70 dark:border-neutral-800 space-y-4 animate-in fade-in duration-200">
-          <div className="grid grid-cols-3 divide-x divide-neutral-200/70 dark:divide-neutral-800">
+        <div className="mt-3 pt-3 border-t border-neutral-200 dark:border-neutral-800 space-y-3">
+          <div className="grid grid-cols-3 divide-x divide-neutral-200 dark:divide-neutral-800">
             <div className="pr-3">
               <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block">
                 Ort. Uyku
@@ -82,14 +77,9 @@ export function WeeklyReportCard() {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-neutral-50 dark:bg-neutral-950/60 border border-neutral-200/60 dark:border-neutral-800/80 p-3.5 space-y-1">
-            <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 block">
-              Genel Değerlendirme
-            </span>
-            <p className="text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed">
-              {rapor.aiYorumu}
-            </p>
-          </div>
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
+            {rapor.aiYorumu}
+          </p>
         </div>
       )}
     </section>

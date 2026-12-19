@@ -28,11 +28,21 @@
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     background-color: var(--color-paper);
     color: var(--color-ink);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  @media (display-mode: standalone) {
+    body {
+      overscroll-behavior-y: none;
+    }
   }
 
   button:not(:disabled),
@@ -50,15 +60,44 @@
   --color-pine: var(--color-pine);
   --color-clay: var(--color-clay);
 }
-/* Mobil Status Bar & Nav Bar Güvenli Alanları */
+/* Mobil Status Bar (Çentik / Dynamic Island) & Alt Home Bar Güvenli Alanları */
 .pt-safe {
-  padding-top: max(env(safe-area-inset-top), 1.5rem);
+  padding-top: max(calc(env(safe-area-inset-top, 0px) + 0.625rem), 2.5rem);
+}
+
+@media (min-width: 640px) {
+  .pt-safe {
+    padding-top: max(calc(env(safe-area-inset-top, 0px) + 0.5rem), 1rem);
+  }
 }
 
 .pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom), 1rem);
+  padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) + 0.375rem), 1.25rem);
 }
 
 .pb-safe-nav {
-  padding-bottom: calc(5rem + max(env(safe-area-inset-bottom), 1rem));
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .pb-safe-nav {
+    padding-bottom: 3rem;
+  }
+}
+
+.pt-safe-screen {
+  padding-top: max(calc(env(safe-area-inset-top, 0px) + 1rem), 1.5rem);
+}
+
+.pb-safe-screen {
+  padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) + 1rem), 2rem);
+}
+
+/* iOS Safari & PWA: 16px altı form alanlarında otomatik yakınlaştırmayı (input zoom) engelle */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }

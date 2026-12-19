@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { PROGRAMLAR } from "@/lib/programs";
 import { useFit } from "@/lib/store";
 import { useActivity } from "@/lib/activityStore";
@@ -6,6 +6,11 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { ExerciseSetTracker } from "./exerciseSetTracker";
 import { FatigueLoggerModal } from "./fatigueLoggerModal";
+import { SmartRestTimer } from "./smartRestTimer";
+import {
+  antrenmanKaydetVeyaKuyrugaAl,
+  programKaydetVeyaKuyrugaAl,
+} from "@/lib/offlineQueue";
 import {
   Dumbbell,
   Footprints,
@@ -107,10 +112,15 @@ function TakipEkrani({ onAntrenmanBitti }: { onAntrenmanBitti?: () => void }) {
 
     const sonuc = antrenmanBitir();
     if (sonuc) {
-      ekle({
+      // Hiç adım ve kalori oluşmamış boş başlatmayı antrenman geçmişine kaydetme
+      if (sonuc.adim <= 0 && anlikKalori <= 0) {
+        return;
+      }
+      antrenmanKaydetVeyaKuyrugaAl({
         bolge: sonuc.bolge,
         hareketler: `Pedometre Takibi: ${sonuc.adim.toLocaleString("tr-TR")} adım · ${sonuc.mesafeKm} km · ${anlikKalori} kcal`,
         sureDk: Math.min(240, Math.max(1, sonuc.sureDk)),
+        yakilanKalori: anlikKalori,
       });
       if (onAntrenmanBitti) onAntrenmanBitti();
     }
@@ -133,7 +143,7 @@ function TakipEkrani({ onAntrenmanBitti }: { onAntrenmanBitti?: () => void }) {
       )}
 
       {aktifAntrenman?.aktif ? (
-        <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 space-y-5">
+        <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <div className="flex items-center gap-2">
@@ -198,13 +208,13 @@ function TakipEkrani({ onAntrenmanBitti }: { onAntrenmanBitti?: () => void }) {
           </div>
         </section>
       ) : (
-        <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 space-y-4">
+        <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 space-y-3.5">
           <div>
-            <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-50">
-              Adım Sayar ile Antrenman
+            <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">
+              Yürüyüş & Koşu
             </h3>
-            <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
-              Telefonun pedometresi ile arka planda kesintisiz adım, mesafe ve süre takibi yapın.
+            <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
+              Adım, mesafe ve süreyi takip et.
             </p>
           </div>
 
@@ -337,7 +347,7 @@ export function TrainView() {
       return;
     }
 
-    ekle({
+    const kayitDurumu = antrenmanKaydetVeyaKuyrugaAl({
       bolge: bolge.trim(),
       hareketler: kaydedilecekHareketler,
       sureDk: Math.round(sureDk),
@@ -350,7 +360,11 @@ export function TrainView() {
     ]);
     setSure("45");
     setHata("");
-    setNot("Antrenman kaydı eklendi.");
+    setNot(
+      kayitDurumu === "kuyrukta"
+        ? "Çevrimdışı kaydedildi, internet gelince eşitlenecek."
+        : "Antrenman kaydı eklendi."
+    );
 
     // Antrenman kaydedildiğinde otomatik yorgunluk geribildirim modalını aç
     setYorgunlukModalAcik(true);
@@ -358,7 +372,7 @@ export function TrainView() {
 
   function programEkle() {
     if (!program) return;
-    ekleProgram(
+    const durum = programKaydetVeyaKuyrugaAl(
       program.gunler.map((g) => ({
         bolge: g.bolge,
         hareketler: g.hareketler.join("\n"),
@@ -366,42 +380,40 @@ export function TrainView() {
       }))
     );
     setSekme("kayit");
-    setNot(`${program.ad} kayıtlara eklendi.`);
+    setNot(
+      durum === "kuyrukta"
+        ? `${program.ad} çevrimdışı kuyruğa alındı.`
+        : `${program.ad} kayıtlara eklendi.`
+    );
   }
 
   return (
-    <div className="space-y-6 pb-16 font-sans text-neutral-900 dark:text-neutral-100">
+    <div className="space-y-4 pb-12 font-sans text-neutral-900 dark:text-neutral-100">
       {/* Üst Başlık */}
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-            Set, program ve adım takibi
-          </p>
-          <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50 mt-0.5">
-            Antrenman
-          </h1>
-        </div>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50">
+          Antrenman
+        </h1>
 
         <button
           type="button"
           onClick={() => setYorgunlukModalAcik(true)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors shrink-0"
+          className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors shrink-0"
           title="Yorgunluk Durumu Kaydet"
         >
-          <Activity className="w-3.5 h-3.5 text-neutral-400" />
-          <span>Yorgunluk Bildir</span>
+          Yorgunluk Notu
         </button>
       </div>
 
       {/* Segment Kontrolü */}
-      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-neutral-100 dark:bg-neutral-900/80 p-1 border border-neutral-200/70 dark:border-neutral-800/80">
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-neutral-100 dark:bg-neutral-900 p-1 border border-neutral-200 dark:border-neutral-800">
         {(
           [
-            ["kayit", "Kayıtlar", Dumbbell],
-            ["program", "Programlar", BookOpen],
-            ["takip", "Takip", Footprints],
+            ["kayit", "Kayıtlar"],
+            ["program", "Programlar"],
+            ["takip", "Adım"],
           ] as const
-        ).map(([id, ad, Icon]) => {
+        ).map(([id, ad]) => {
           const aktif = sekme === id;
           return (
             <button
@@ -411,13 +423,12 @@ export function TrainView() {
                 setSekme(id);
                 setNot("");
               }}
-              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-medium transition-colors ${
+              className={`flex min-h-[34px] items-center justify-center rounded-lg px-2 text-xs font-medium transition-colors ${
                 aktif
-                  ? "bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-50 shadow-xs"
+                  ? "bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-50"
                   : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
               }`}
             >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{ad}</span>
             </button>
           );
@@ -436,21 +447,21 @@ export function TrainView() {
       ) : sekme === "kayit" ? (
         <div className="space-y-5">
           {/* Hızlı Set Takip Kartı */}
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400 block">
-              Hızlı Set Takibi
+              Hızlı Set Kaydı
             </span>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <ExerciseSetTracker egzersizAdi="Bench Press" onKaydedildi={() => setNot("Bench Press kaydedildi.")} />
               <ExerciseSetTracker egzersizAdi="Squat" onKaydedildi={() => setNot("Squat kaydedildi.")} />
             </div>
           </div>
 
           {/* Yeni Kayıt Kartı */}
-          <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 space-y-5">
+          <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">
-                Yeni Antrenman Kaydı
+              <h2 className="text-xs font-semibold text-neutral-900 dark:text-neutral-50">
+                Antrenman Ekle
               </h2>
               <div className="flex gap-1 rounded-lg bg-neutral-100 dark:bg-neutral-950/60 p-0.5 border border-neutral-200/60 dark:border-neutral-800">
                 <button
@@ -617,8 +628,8 @@ export function TrainView() {
           </section>
 
           {/* Antrenman Geçmişi */}
-          <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5">
-            <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50 mb-3">
+          <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4">
+            <h2 className="text-xs font-semibold text-neutral-900 dark:text-neutral-50 mb-2.5">
               Geçmiş
             </h2>
             {antrenmanlar.length === 0 ? (
@@ -697,7 +708,7 @@ export function TrainView() {
           {PROGRAMLAR.map((p) => {
             const acik = p.id === secili;
             return (
-              <section key={p.id} className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 overflow-hidden">
+              <section key={p.id} className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setSecili(acik ? null : p.id)}
@@ -746,6 +757,13 @@ export function TrainView() {
           })}
         </div>
       )}
+
+      {/* AKILLI DİNLENME SAYACI (PROGRESSIVE OVERLOAD DESTEKLİ) */}
+      <SmartRestTimer
+        aktifEgzersiz={
+          [...setler].reverse().find((s) => s.hareketAdi.trim().length > 0)?.hareketAdi
+        }
+      />
 
       {/* ANTRENMAN SONRASI YORGUNLUK / RPE MODALI */}
       <FatigueLoggerModal

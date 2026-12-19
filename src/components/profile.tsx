@@ -1,4 +1,4 @@
-﻿import { useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useFit } from "../lib/store";
 import { useEkstra, type Birim, type KiloKaydi } from "../lib/extras";
 import type { Section } from "./shell";
@@ -76,9 +76,9 @@ function KisiselPanel() {
   };
 
   return (
-    <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 space-y-5">
-      <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">
-        Kişisel Bilgiler ve Ölçüler
+    <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 space-y-4">
+      <h2 className="text-xs font-semibold text-neutral-900 dark:text-neutral-50">
+        Bilgiler
       </h2>
 
       <div className="grid gap-3.5 sm:grid-cols-2">
@@ -171,9 +171,9 @@ function HedeflerPanel() {
   };
 
   return (
-    <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 space-y-5">
-      <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">
-        Dönemlik Hedefler
+    <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 space-y-4">
+      <h2 className="text-xs font-semibold text-neutral-900 dark:text-neutral-50">
+        Hedefler
       </h2>
 
       <div className="grid gap-3.5 sm:grid-cols-3">
@@ -322,10 +322,10 @@ function KiloPanel() {
   const sonBes = kayitlar.slice(-5).reverse();
 
   return (
-    <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 space-y-5">
+    <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">
-          Kilo ve Gelişim
+        <h2 className="text-xs font-semibold text-neutral-900 dark:text-neutral-50">
+          Kilo Takibi
         </h2>
         {kayitlar.length >= 2 && (
           <span className="text-xs font-semibold tabular-nums text-neutral-600 dark:text-neutral-300">
@@ -404,20 +404,17 @@ export function ProfilView({ git }: { git: (s: Section) => void }) {
   const ad = useEkstra((s: any) => s.ad);
 
   return (
-    <div className="space-y-6 pb-16 font-sans text-neutral-900 dark:text-neutral-100">
+    <div className="space-y-4 pb-12 font-sans text-neutral-900 dark:text-neutral-100">
       {/* Üst Başlık */}
       <div>
-        <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-          Ölçüler, hedefler ve kilo gelişimi
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50 mt-0.5">
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50">
           {ad ? ad : "Profil"}
         </h1>
       </div>
 
-      <div className="space-y-5">
+      <div className="space-y-4">
         {!profil ? (
-          <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-6 text-center">
+          <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 text-center">
             <p className="text-xs text-neutral-500 dark:text-neutral-400">Önce ölçülerini kaydet.</p>
             <button
               type="button"

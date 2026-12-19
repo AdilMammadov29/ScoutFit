@@ -11,7 +11,6 @@ import {
   ShieldAlert,
   Flame,
   X,
-  Sparkles,
 } from "lucide-react";
 
 const NEDEN_LISTESI: { id: KacamakNedeni; baslik: string; Icon: any; aciklama: string }[] = [
@@ -70,45 +69,32 @@ export function DietStreakCard() {
 
   return (
     <>
-      <div className="rounded-xl border border-line bg-surface p-5 font-sans">
-        <div className="flex items-center justify-between border-b border-line pb-3">
-          <div>
-            <span className="text-[13px] text-muted block leading-none">
-              Beslenme Disiplini
-            </span>
-            <h2 className="font-serif text-lg font-bold text-ink mt-0.5">Günün Değerlendirmesi</h2>
-          </div>
+      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 font-sans">
+        <div className="flex items-center justify-between pb-3 border-b border-neutral-200 dark:border-neutral-800">
+          <h2 className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">Günlük Uyum</h2>
 
-          <div className="flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1 text-ink">
-            <Flame className="w-4 h-4 text-pine" />
-            <span className="font-serif text-sm font-bold tabular-nums text-pine">{seri}</span>
-            <span className="text-[12px] text-muted">gün seri</span>
+          <div className="flex items-center gap-1 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 px-2.5 py-0.5 text-xs">
+            <span className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{seri}</span>
+            <span className="text-neutral-500 dark:text-neutral-400">gün seri</span>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-3 gap-2">
           {secenekler.map((item) => {
             const secili = bugunkuDurum === item.id;
-            const Icon = item.Icon;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => handleSecim(item.id)}
-                className={`flex min-h-[44px] flex-col rounded-xl border p-3.5 text-left transition-colors duration-150 active:scale-95 ${
+                className={`flex min-h-[44px] flex-col justify-between rounded-xl border p-2.5 text-left transition-colors ${
                   secili
-                    ? "border-pine bg-pine/10 text-ink shadow-sm"
-                    : "border-line bg-paper/60 hover:border-muted/40 text-muted"
+                    ? "border-neutral-900 dark:border-neutral-100 bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950"
+                    : "border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950/50 hover:bg-neutral-100 dark:hover:bg-neutral-800/70 text-neutral-700 dark:text-neutral-200"
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${secili ? "bg-pine text-paper" : "bg-paper text-muted border border-line"}`}>
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  {secili && <span className="h-2 w-2 rounded-full bg-pine" />}
-                </div>
-                <div className="mt-2.5 font-serif text-[14px] font-bold text-ink">{item.baslik}</div>
-                <p className="mt-0.5 text-[12px] text-muted leading-snug">
+                <div className="text-xs font-semibold">{item.baslik}</div>
+                <p className={`mt-1 text-[11px] leading-snug ${secili ? "text-neutral-300 dark:text-neutral-600" : "text-neutral-500 dark:text-neutral-400"}`}>
                   {item.aciklama}
                 </p>
               </button>
@@ -116,28 +102,27 @@ export function DietStreakCard() {
           })}
         </div>
 
-        {/* Telafi Protokolü Kartı */}
+        {/* Telafi Notu */}
         {bugunkuDurum === "kacamak" && telafiPlani && (
-          <div className="mt-4 rounded-xl border border-clay/30 bg-clay/5 p-4">
+          <div className="mt-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950/60 p-3">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-[13px] font-semibold text-clay">
-                <ShieldAlert className="w-4 h-4 shrink-0" />
-                <span>Telafi Planı</span>
+              <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                Yarın İçin Not
               </span>
               <button
                 type="button"
                 onClick={() => setModalAcik(true)}
-                className="text-[12px] text-muted hover:text-ink underline transition-colors"
+                className="text-[11px] text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 underline transition-colors"
               >
-                Nedeni Güncelle
+                Düzenle
               </button>
             </div>
             {kacamakNotu && (
-              <p className="mt-1.5 text-[12px] italic text-muted">
+              <p className="mt-1 text-xs italic text-neutral-500 dark:text-neutral-400">
                 "{kacamakNotu}"
               </p>
             )}
-            <p className="mt-2 text-[13px] leading-relaxed text-ink/90">
+            <p className="mt-1.5 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
               {telafiPlani}
             </p>
           </div>

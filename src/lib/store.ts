@@ -18,6 +18,20 @@ export type Antrenman = {
   yakilanKalori?: number;
 };
 
+/**
+ * Pedometre veya GPS takibi başlatılıp hiç adım/mesafe kaydedilmeden (0 adım, 0 kcal)
+ * kapatıldığında oluşan boş (1 dk) kayıtları tespit eder. Gerçek antrenmanlara dokunmaz.
+ */
+export function bosTakipKaydiMi(
+  a: { hareketler?: string; sureDk?: number } | null | undefined
+): boolean {
+  if (!a || typeof a.hareketler !== "string") return false;
+  const metin = a.hareketler.trim();
+  if (/^Pedometre Takibi:\s*0\s*adım\b/i.test(metin)) return true;
+  if (/^0(?:[.,]0+)?\s*km,\s*0\s*adım\b/i.test(metin)) return true;
+  return false;
+}
+
 export type Mesaj = {
   id: string;
   rol: "kullanici" | "koc";

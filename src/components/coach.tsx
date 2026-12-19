@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect, useMemo, type KeyboardEvent } from "react";
+import { useState, useRef, useEffect, useMemo, type KeyboardEvent } from "react";
 import { profildenHesap } from "../lib/engine";
 import { useFit } from "../lib/store";
 import { useOgun } from "../lib/ogun";
@@ -104,7 +104,7 @@ export function CoachView() {
   const karsilama: Mesaj = {
     id: "ilk-karsilama",
     gonderen: "koc",
-    metin: "Selam! Ben ScoutFit Koçun. Antrenmanların, toparlanma durumun, kalori ve beslenme verilerin aklımda. Aklına gelen her şeyi sorabilirsin.",
+    metin: "Merhaba. Antrenman, uyku ve beslenme kayıtlarına göre neyi değerlendirelim?",
     zaman: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
   };
 
@@ -292,13 +292,10 @@ ${baglam}`;
   const sadeceKarsilamaVar = mesajlar.length === 1 && mesajlar[0].id === "ilk-karsilama";
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-140px)] max-w-3xl flex-col space-y-5 font-sans text-neutral-900 dark:text-neutral-100">
+    <div className="mx-auto flex h-[calc(100vh-140px)] max-w-3xl flex-col space-y-4 font-sans text-neutral-900 dark:text-neutral-100">
       {/* Üst Başlık */}
       <div>
-        <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-          Antrenman, uyku ve beslenme verilerin bağlı
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50 mt-0.5">
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50">
           Koç
         </h1>
       </div>
@@ -327,7 +324,7 @@ ${baglam}`;
                 {m.metin}
               </div>
             ) : (
-              <div className="group relative max-w-[92%] rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-4">
+              <div className="group relative max-w-[92%] rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3.5">
                 <FormatliKocMesaji icerik={m.metin} />
                 <div className="mt-2.5 flex items-center gap-2 border-t border-neutral-200/70 dark:border-neutral-800 pt-2">
                   <button
@@ -377,7 +374,7 @@ ${baglam}`;
       {sadeceKarsilamaVar ? (
         <div className="space-y-2 py-1">
           <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400 block">
-            Önerilen sorular
+            Sorular
           </span>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {HIZLI_SORULAR.map((item) => (
@@ -386,7 +383,7 @@ ${baglam}`;
                 type="button"
                 onClick={() => soruyuGonder(item)}
                 disabled={yukleniyor}
-                className="flex min-h-[44px] items-center rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 px-4 py-2.5 text-left text-xs text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800/80 transition-colors disabled:opacity-50"
+                className="flex min-h-[42px] items-center rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3.5 py-2 text-left text-xs text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors disabled:opacity-50"
               >
                 {item}
               </button>

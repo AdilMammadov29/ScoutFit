@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { yemekAnalizEt, aiYemekAnalizEt } from "@/lib/yemek";
 import { useOgun } from "@/lib/ogun";
@@ -11,6 +11,9 @@ import {
   AlertCircle,
   Loader2,
 } from "lucide-react";
+import { AiQuickMealModal } from "./aiQuickMealModal";
+import { FridgeRecipeModal } from "./fridgeRecipeModal";
+import { ogunKaydetVeyaKuyrugaAl } from "@/lib/offlineQueue";
 
 interface BesinOgun {
   id: string;
@@ -51,17 +54,15 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
   );
 
   const ogunEkle = (item: Omit<BesinOgun, "id">) => {
-    ekleOgunler([
-      {
-        tarih: new Date().toISOString(),
-        isim: item.ad,
-        kalori: item.kalori,
-        protein: item.protein,
-        karb: item.karb,
-        yag: item.yag,
-        ogunTipi: item.ogunTipi,
-      },
-    ]);
+    return ogunKaydetVeyaKuyrugaAl({
+      tarih: new Date().toISOString(),
+      isim: item.ad,
+      kalori: item.kalori,
+      protein: item.protein,
+      karb: item.karb,
+      yag: item.yag,
+      ogunTipi: item.ogunTipi,
+    });
   };
 
   const [yeniAd, setYeniAd] = useState("");
@@ -82,6 +83,8 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
 
   const [tarananUrun, setTarananUrun] = useState<TarananUrunBilgi | null>(null);
   const [girilenGram, setGirilenGram] = useState<number>(100);
+  const [aiHizliModalAcik, setAiHizliModalAcik] = useState(false);
+  const [dolapModalAcik, setDolapModalAcik] = useState(false);
 
   const kamerayiDurdur = () => {
     if (scannerRef.current) {
@@ -353,17 +356,12 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
   };
 
   return (
-    <div className="space-y-6 pb-16 font-sans text-neutral-900 dark:text-neutral-100">
+    <div className="space-y-4 pb-12 font-sans text-neutral-900 dark:text-neutral-100">
       {/* Üst Başlık & Barkod Butonu */}
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-            Günlük kalori ve makro takibi
-          </p>
-          <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50 mt-0.5">
-            Beslenme
-          </h1>
-        </div>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50">
+          Beslenme
+        </h1>
 
         <button
           type="button"
@@ -371,25 +369,25 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
             setKameraHata(null);
             setKameraAcik(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors active:scale-95 shrink-0"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors shrink-0"
         >
           <Camera className="w-3.5 h-3.5 text-neutral-400" />
-          <span>Barkod Tara</span>
+          <span>Barkod</span>
         </button>
       </div>
 
       {/* Günlük Makro Özeti Kartı */}
-      <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 space-y-5">
+      <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 space-y-4">
         <div className="flex items-baseline justify-between">
           <div>
             <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400 block">
               Bugün Alınan
             </span>
             <div className="flex items-baseline gap-1.5 mt-1">
-              <span className="text-3xl font-bold tracking-tight tabular-nums text-neutral-900 dark:text-neutral-50">
+              <span className="text-2xl font-bold tracking-tight tabular-nums text-neutral-900 dark:text-neutral-50">
                 {toplamKalori.toLocaleString()}
               </span>
-              <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+              <span className="text-xs text-neutral-500 dark:text-neutral-400">
                 kcal
               </span>
             </div>
@@ -400,63 +398,79 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
         </div>
 
         {/* Makro Dağılım Çubuğu */}
-        <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800 flex">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800 flex">
           {toplamMakroGr > 0 && (
             <>
-              <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: `${protOran}%` }} />
-              <div className="h-full bg-sky-500 transition-all duration-500" style={{ width: `${karbOran}%` }} />
-              <div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${yagOran}%` }} />
+              <div className="h-full bg-emerald-600 dark:bg-emerald-500 transition-all duration-300" style={{ width: `${protOran}%` }} />
+              <div className="h-full bg-neutral-500 dark:bg-neutral-400 transition-all duration-300" style={{ width: `${karbOran}%` }} />
+              <div className="h-full bg-neutral-300 dark:bg-neutral-600 transition-all duration-300" style={{ width: `${yagOran}%` }} />
             </>
           )}
         </div>
 
-        <div className="grid grid-cols-3 divide-x divide-neutral-200/70 dark:divide-neutral-800 pt-1">
+        <div className="grid grid-cols-3 divide-x divide-neutral-200 dark:divide-neutral-800 pt-0.5">
           <div className="pr-3">
             <div className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-500" />
               <span className="text-[11px] text-neutral-500 dark:text-neutral-400">Protein</span>
             </div>
-            <div className="mt-1 text-base font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
+            <div className="mt-1 text-sm font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
               {toplamProtein} <span className="text-xs font-normal text-neutral-500">g</span>
             </div>
           </div>
           <div className="px-3">
             <div className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-sky-500" />
+              <span className="h-2 w-2 rounded-full bg-neutral-500 dark:bg-neutral-400" />
               <span className="text-[11px] text-neutral-500 dark:text-neutral-400">Karb</span>
             </div>
-            <div className="mt-1 text-base font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
+            <div className="mt-1 text-sm font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
               {toplamKarb} <span className="text-xs font-normal text-neutral-500">g</span>
             </div>
           </div>
           <div className="pl-3">
             <div className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              <span className="h-2 w-2 rounded-full bg-neutral-300 dark:bg-neutral-600" />
               <span className="text-[11px] text-neutral-500 dark:text-neutral-400">Yağ</span>
             </div>
-            <div className="mt-1 text-base font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
+            <div className="mt-1 text-sm font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
               {toplamYag} <span className="text-xs font-normal text-neutral-500">g</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Yemek Ekle Kartı */}
-      <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">
-            Yemek Ekle
+      {/* Öğün Ekle Kartı */}
+      <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h2 className="text-xs font-semibold text-neutral-900 dark:text-neutral-50">
+            Öğün Ekle
           </h2>
-          <select
-            value={ogunTipi}
-            onChange={(e) => setOgunTipi(e.target.value as any)}
-            className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950/60 px-3 py-1.5 text-xs font-medium text-neutral-900 dark:text-neutral-100 outline-none focus:border-neutral-500"
-          >
-            <option value="Kahvaltı">Kahvaltı</option>
-            <option value="Öğle">Öğle</option>
-            <option value="Akşam">Akşam</option>
-            <option value="Ara Öğün">Ara Öğün</option>
-          </select>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setDolapModalAcik(true)}
+              className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/70 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            >
+              Tarif Bul
+            </button>
+            <button
+              type="button"
+              onClick={() => setAiHizliModalAcik(true)}
+              className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/70 px-2.5 py-1 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            >
+              Cümleyle Ekle
+            </button>
+            <select
+              value={ogunTipi}
+              onChange={(e) => setOgunTipi(e.target.value as any)}
+              className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950/60 px-2.5 py-1 text-xs font-medium text-neutral-900 dark:text-neutral-100 outline-none focus:border-neutral-500"
+            >
+              <option value="Kahvaltı">Kahvaltı</option>
+              <option value="Öğle">Öğle</option>
+              <option value="Akşam">Akşam</option>
+              <option value="Ara Öğün">Ara Öğün</option>
+            </select>
+          </div>
         </div>
 
         <div className="flex gap-2">
@@ -498,7 +512,7 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
       </section>
 
       {/* Manuel Ekleme Akordeon */}
-      <details className="group rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5">
+      <details className="group rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4">
         <summary className="cursor-pointer text-xs font-medium text-neutral-600 dark:text-neutral-300 list-none flex items-center justify-between">
           <span>Manuel Değer Gir</span>
           <ChevronDown className="w-4 h-4 text-neutral-400 transition-transform duration-200 group-open:rotate-180" />
@@ -551,8 +565,8 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
       </details>
 
       {/* Öğün Listesi */}
-      <section className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-neutral-900/70 p-5">
-        <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50 mb-3">
+      <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4">
+        <h2 className="text-xs font-semibold text-neutral-900 dark:text-neutral-50 mb-2.5">
           Bugünkü Öğünler
         </h2>
         {ogunler.length === 0 ? (
@@ -720,6 +734,33 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
           </div>
         </div>
       )}
+      {/* AI ile Hızlı Öğün Ekleme Modalı */}
+      <AiQuickMealModal
+        acik={aiHizliModalAcik}
+        varsayilanOgunTipi={ogunTipi}
+        onKapat={() => setAiHizliModalAcik(false)}
+        onEkle={(yeniOgun) => {
+          ogunEkle(yeniOgun);
+          setOgunTipi(yeniOgun.ogunTipi);
+          setAiMesaj(
+            `Eklendi: ${yeniOgun.ad} (${yeniOgun.kalori} kcal · P ${yeniOgun.protein}g · K ${yeniOgun.karb}g · Y ${yeniOgun.yag}g)`
+          );
+        }}
+      />
+      {/* Buzdolabı / Dolap Modu Tarif Modalı */}
+      <FridgeRecipeModal
+        acik={dolapModalAcik}
+        varsayilanOgunTipi={ogunTipi}
+        onKapat={() => setDolapModalAcik(false)}
+        onTarifEkle={(tarifOgun) => {
+          const durum = ogunEkle(tarifOgun);
+          setAiMesaj(
+            durum === "kuyrukta"
+              ? `Çevrimdışı kuyruğa alındı: ${tarifOgun.ad}`
+              : `Tarif eklendi: ${tarifOgun.ad} (${tarifOgun.kalori} kcal · P ${tarifOgun.protein}g)`
+          );
+        }}
+      />
     </div>
   );
 }

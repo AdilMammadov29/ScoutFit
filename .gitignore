@@ -10,3 +10,7 @@ tsconfig.tsbuildinfo
 hata.txt
 body.json
 android/.idea/
+*.jks
+*.keystore
+keystore.properties
+android/keystore.properties
