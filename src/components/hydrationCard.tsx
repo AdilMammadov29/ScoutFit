@@ -1,5 +1,5 @@
 import React from "react";
-import { Plus } from "lucide-react";
+import { Plus, Minus } from "lucide-react";
 import { useIntelligence } from "@/lib/intelligenceStore";
 import { suKaydetVeyaKuyrugaAl } from "@/lib/offlineQueue";
 
@@ -32,7 +32,21 @@ export function HydrationCard() {
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap justify-end">
+          <button
+            type="button"
+            disabled={gunlukSuMl <= 0}
+            onClick={() => {
+              if (gunlukSuMl <= 0) return;
+              suKaydetVeyaKuyrugaAl(-Math.min(250, gunlukSuMl));
+            }}
+            className="inline-flex items-center gap-0.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/70 hover:bg-neutral-100 dark:hover:bg-neutral-800 px-2 py-1 text-[11px] font-medium text-neutral-600 dark:text-neutral-300 transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
+            aria-label="250 ml geri al"
+            title="250 ml geri al"
+          >
+            <Minus className="w-3 h-3" />
+            <span>250 ml</span>
+          </button>
           {[250, 500].map((ml) => (
             <button
               key={ml}

@@ -21,7 +21,8 @@ const NEDEN_LISTESI: { id: KacamakNedeni; baslik: string; Icon: any; aciklama: s
 ];
 
 export function DietStreakCard() {
-  const { seri, bugunkuDurum, telafiPlani, kacamakNotu, durumSec } = useDiet();
+  const { seri, bugunkuDurum, telafiPlani, kacamakNotu, kayitlar, durumSec } = useDiet();
+  const [takvimAcik, setTakvimAcik] = useState(false);
 
   const [modalAcik, setModalAcik] = useState(false);
   const [secilenNeden, setSecilenNeden] = useState<KacamakNedeni>("sosyal");
@@ -78,6 +79,44 @@ export function DietStreakCard() {
             <span className="text-neutral-500 dark:text-neutral-400">gün seri</span>
           </div>
         </div>
+
+                {takvimAcik && (
+          <div className="mt-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950/70 p-3 space-y-2">
+            <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
+              <span className="font-medium text-neutral-700 dark:text-neutral-200">Son 30 Gün</span>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1"><i className="w-2 h-2 rounded-xs bg-emerald-500 inline-block" />Temiz</span>
+                <span className="inline-flex items-center gap-1"><i className="w-2 h-2 rounded-xs bg-amber-400 inline-block" />Dengeli</span>
+                <span className="inline-flex items-center gap-1"><i className="w-2 h-2 rounded-xs bg-rose-500 inline-block" />Kaçamak</span>
+              </div>
+            </div>
+            <div className="grid grid-cols-10 gap-1">
+              {Array.from({ length: 30 }, (_, idx) => {
+                const d = new Date();
+                d.setDate(d.getDate() - (29 - idx));
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+                const durum = kayitlar?.[key];
+                const renk =
+                  durum === "temiz"
+                    ? "bg-emerald-500 text-white"
+                    : durum === "dengeli"
+                      ? "bg-amber-400 text-neutral-950"
+                      : durum === "kacamak"
+                        ? "bg-rose-500 text-white"
+                        : "bg-neutral-200/80 dark:bg-neutral-800 text-neutral-400";
+                return (
+                  <div
+                    key={key}
+                    title={`${d.getDate()}.${d.getMonth() + 1} - ${durum ?? "Kayıt yok"}`}
+                    className={`h-6 rounded-md flex items-center justify-center text-[10px] font-medium tabular-nums ${renk}`}
+                  >
+                    {d.getDate()}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div className="mt-3 grid grid-cols-3 gap-2">
           {secenekler.map((item) => {

@@ -12,6 +12,10 @@ import { DamageControlCard } from "./damageControlCard";
 import { analizEtTelafi } from "@/lib/damageControl";
 import { IntelligenceInsightsCard } from "./intelligenceInsightsCard";
 import { HydrationCard } from "./hydrationCard";
+import { CaffeineCard } from "./caffeineCard";
+import { adimdanKalori } from "@/lib/stepCalories";
+import { useSettingsStore } from "@/lib/settingsStore";
+import { geriAlGoster } from "@/lib/undoStore";
 import { calistirKararMotoru } from "@/lib/decisionEngine";
 import { WeeklyReportCard } from "./weeklyReportCard";
 import { WeeklySmartSummaryCard } from "./weeklySmartSummaryCard";
@@ -72,6 +76,9 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
   const ogunler = useOgun((s) => s.ogunler);
 
   const [tartiModalAcik, setTartiModalAcik] = useState(false);
+  const stepTracking = useSettingsStore((s) => s.settings.stepTracking);
+  const updateSetting = useSettingsStore((s) => s.updateSetting);
+  const adimGuncelle = useActivity((s) => s.adimGuncelle);
   const [yeniKiloInput, setYeniKiloInput] = useState("");
 
   const { bugunUykuSaat, uykuGuncelle, istatistikleriGetir } = useActivity();
@@ -169,7 +176,7 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
     }
   }, [antrenmanlar]);
 
-  const adimYakilan = Math.round((istatistik.gunlukAdim || 0) * 0.04);
+  const adimYakilan = adimdanKalori(istatistik.gunlukAdim || 0, profil?.kilo);
   const antrenmanYakilan = useMemo(() => {
     if (!antrenmanlar || !Array.isArray(antrenmanlar)) return 0;
     return antrenmanlar
@@ -282,7 +289,7 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
       </div>
 
       {/* 2. ÖZET KARTLAR */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
         {/* KART 1: TOPARLANMA & UYKU */}
         <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 flex flex-col justify-between gap-3.5">
           <div className="flex items-center justify-between">
@@ -295,7 +302,7 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
           </div>
 
           <div className="flex flex-col items-center py-0.5">
-            <ProgressRing value={toparlanmaDurumu.skor} size={110} strokeWidth={8} colorClass={toparlanmaDurumu.ringRenk}>
+            <ProgressRing value={toparlanmaDurumu.skor} size={92} strokeWidth={8} colorClass={toparlanmaDurumu.ringRenk}>
               <span className="text-xl font-bold tracking-tight tabular-nums text-neutral-900 dark:text-neutral-50">
                 %{toparlanmaDurumu.skor}
               </span>
@@ -352,7 +359,7 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
           <div className="flex flex-col items-center py-0.5">
             <ProgressRing
               value={kaloriYuzdesi}
-              size={110}
+              size={92}
               strokeWidth={8}
               colorClass={kaloriYuzdesi > 100 ? "stroke-rose-500" : "stroke-neutral-900 dark:stroke-neutral-100"}
             >
@@ -388,7 +395,7 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
         </section>
 
         {/* KART 3: ADIM & PROTEİN */}
-        <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 flex flex-col justify-between gap-4">
+        <section className="col-span-2 md:col-span-1 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 flex flex-col justify-between gap-4">
           {/* Adım */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
@@ -493,6 +500,7 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
         <div className="space-y-4">
           <HydrationCard />
+          <CaffeineCard />
           <DamageControlCard analiz={damageControlAnaliz} />
         </div>
         <div className="space-y-4">
@@ -553,3 +561,5 @@ export function TodayView({ git }: { git?: (s: Section) => void }) {
     </div>
   );
 }
+
+

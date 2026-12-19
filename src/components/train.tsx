@@ -7,6 +7,13 @@ import { App } from "@capacitor/app";
 import { ExerciseSetTracker } from "./exerciseSetTracker";
 import { FatigueLoggerModal } from "./fatigueLoggerModal";
 import { SmartRestTimer } from "./smartRestTimer";
+import { WorkoutTemplates } from "./workoutTemplates";
+import {
+  oncekiEgzersizKaydiBul,
+  tekrarAraligindanSayi,
+  type AntrenmanSablonu,
+} from "@/lib/workoutTemplatesStore";
+import { useWorkoutHistory } from "@/lib/workoutHistoryStore";
 import {
   antrenmanKaydetVeyaKuyrugaAl,
   programKaydetVeyaKuyrugaAl,
@@ -255,6 +262,7 @@ export function TrainView() {
   const sil = useFit((s) => s.silAntrenman);
   const temizle = useFit((s) => s.temizleAntrenman);
   const aktifAntrenman = useActivity((s) => s.aktifAntrenman);
+  const setGecmisi = useWorkoutHistory((s) => s.gecmis);
 
   const [yorgunlukModalAcik, setYorgunlukModalAcik] = useState(false);
   const [sekme, setSekme] = useState<"kayit" | "program" | "takip">(() =>
@@ -370,6 +378,32 @@ export function TrainView() {
     setYorgunlukModalAcik(true);
   }
 
+  function sablonuFormaYukle(sablon: AntrenmanSablonu) {
+    setSekme("kayit");
+    setGirisTipi("detayli");
+    setBolge(sablon.ad);
+    setSure(String(sablon.sureDk || 45));
+    setSetler(
+      sablon.hareketler.map((h, idx) => {
+        const onceki = oncekiEgzersizKaydiBul(h.ad, setGecmisi, antrenmanlar);
+        return {
+          id: `${Date.now()}-${idx}`,
+          hareketAdi: h.ad,
+          setSayisi: String(h.hedefSet || 3),
+          tekrarSayisi: tekrarAraligindanSayi(h.hedefTekrar),
+          agirlikKg: onceki ? String(onceki.agirlikKg) : "20",
+        };
+      })
+    );
+    setHata("");
+    setNot(`"${sablon.ad}" şablonu forma yüklendi.`);
+    setTimeout(() => {
+      document
+        .getElementById("antrenman-ekle-karti")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  }
+
   function programEkle() {
     if (!program) return;
     const durum = programKaydetVeyaKuyrugaAl(
@@ -457,8 +491,11 @@ export function TrainView() {
             </div>
           </div>
 
+          {/* Antrenman Şablonları */}
+          <WorkoutTemplates onSablonBaslat={sablonuFormaYukle} />
+
           {/* Yeni Kayıt Kartı */}
-          <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 space-y-4">
+          <section id="antrenman-ekle-karti" className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-semibold text-neutral-900 dark:text-neutral-50">
                 Antrenman Ekle
@@ -518,7 +555,13 @@ export function TrainView() {
               {girisTipi === "detayli" ? (
                 <div className="space-y-3">
                   <div className="space-y-2">
-                    {setler.map((item, index) => (
+                    {setler.map((item, index) => {
+                      const oncekiKayit = oncekiEgzersizKaydiBul(
+                        item.hareketAdi,
+                        setGecmisi,
+                        antrenmanlar
+                      );
+                      return (
                       <div
                         key={item.id}
                         className="rounded-2xl border border-neutral-200/70 dark:border-neutral-800/80 bg-neutral-50/70 dark:bg-neutral-950/40 p-3 flex flex-col sm:flex-row sm:items-center gap-2.5"
@@ -526,13 +569,20 @@ export function TrainView() {
                         <span className="text-[11px] font-mono text-neutral-400 w-5">
                           #{index + 1}
                         </span>
-                        <input
-                          type="text"
-                          placeholder="Hareket (örn: Incline Bench)"
-                          value={item.hareketAdi}
-                          onChange={(e) => setGuncelle(item.id, "hareketAdi", e.target.value)}
-                          className="flex-1 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs text-neutral-900 dark:text-neutral-100 outline-none placeholder:text-neutral-400 focus:border-neutral-500"
-                        />
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <input
+                            type="text"
+                            placeholder="Hareket (örn: Incline Bench)"
+                            value={item.hareketAdi}
+                            onChange={(e) => setGuncelle(item.id, "hareketAdi", e.target.value)}
+                            className="w-full rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs text-neutral-900 dark:text-neutral-100 outline-none placeholder:text-neutral-400 focus:border-neutral-500"
+                          />
+                          {oncekiKayit && (
+                            <span className="block text-[10px] font-mono text-emerald-600 dark:text-emerald-400 pl-1">
+                              Önceki: {oncekiKayit.agirlikKg} kg × {oncekiKayit.tekrar}
+                            </span>
+                          )}
+                        </div>
                         <div className="grid grid-cols-3 gap-1.5 sm:w-56">
                           <div>
                             <span className="text-[10px] text-neutral-500 block mb-0.5 text-center">Set</span>
@@ -576,7 +626,8 @@ export function TrainView() {
                           </button>
                         )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   <div className="flex items-center justify-between pt-1">

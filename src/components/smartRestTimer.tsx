@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { Timer, Play, Pause, RotateCcw, CheckCircle2, ChevronDown, ChevronUp } from "lucide-react";
 import { useWorkoutHistory } from "@/lib/workoutHistoryStore";
 import { useFit, type Antrenman } from "@/lib/store";
+import { sesiHazirla, dinlenmeBildirimiPlanla, dinlenmeBildiriminiIptalEt, dinlenmeBitti } from "@/lib/alerts";
 
 interface SmartRestTimerProps {
   aktifEgzersiz?: string;
@@ -164,6 +165,8 @@ export function SmartRestTimer({ aktifEgzersiz }: SmartRestTimerProps) {
 
       if (farkSn <= 0) {
         bitisZamaniRef.current = null;
+    void dinlenmeBildiriminiIptalEt();
+      void dinlenmeBildiriminiIptalEt();
         setCalisiyor(false);
         setBittiUyari(true);
 
@@ -192,7 +195,10 @@ export function SmartRestTimer({ aktifEgzersiz }: SmartRestTimerProps) {
     setSeciliSure(sn);
     setKalanSn(sn);
     setBittiUyari(false);
-    bitisZamaniRef.current = Date.now() + sn * 1000;
+    sesiHazirla();
+    const bitis = Date.now() + sn * 1000;
+    bitisZamaniRef.current = bitis;
+    void dinlenmeBildirimiPlanla(bitis);
     setCalisiyor(true);
   };
 
@@ -204,17 +210,23 @@ export function SmartRestTimer({ aktifEgzersiz }: SmartRestTimerProps) {
         setKalanSn(kalan);
       }
       bitisZamaniRef.current = null;
+    void dinlenmeBildiriminiIptalEt();
+      void dinlenmeBildiriminiIptalEt();
       setCalisiyor(false);
     } else {
       const baslangic = kalanSn > 0 ? kalanSn : seciliSure;
       setKalanSn(baslangic);
-      bitisZamaniRef.current = Date.now() + baslangic * 1000;
+      sesiHazirla();
+      const bitis = Date.now() + baslangic * 1000;
+      bitisZamaniRef.current = bitis;
+      void dinlenmeBildirimiPlanla(bitis);
       setCalisiyor(true);
     }
   };
 
   const sifirla = () => {
     bitisZamaniRef.current = null;
+    void dinlenmeBildiriminiIptalEt();
     setCalisiyor(false);
     setBittiUyari(false);
     setKalanSn(seciliSure);

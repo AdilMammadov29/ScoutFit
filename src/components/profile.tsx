@@ -8,7 +8,11 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowRight,
+  Download,
 } from "lucide-react";
+import { WeeklyWeightChart } from "./weeklyWeightChart";
+import { PersonalRecordsCard } from "./personalRecordsCard";
+import { verilerimiJsonIndir } from "@/lib/dataExport";
 
 const LB = 2.20462;
 const alanClass =
@@ -271,7 +275,7 @@ function KiloGrafik({
         fill="none"
         stroke="currentColor"
         strokeWidth={2}
-        className="text-neutral-900 dark:text-neutral-100"
+        className="text-emerald-600 dark:text-emerald-500"
       />
       {degerler.map((v, i) => (
         <circle
@@ -280,7 +284,7 @@ function KiloGrafik({
           cy={y(v)}
           r={4}
           fill="currentColor"
-          className="text-neutral-900 dark:text-neutral-100"
+          className="text-emerald-600 dark:text-emerald-500"
         />
       ))}
       <text x={P} y={H - 6} className="fill-neutral-400 text-[10px] font-sans">
@@ -405,11 +409,19 @@ export function ProfilView({ git }: { git: (s: Section) => void }) {
 
   return (
     <div className="space-y-4 pb-12 font-sans text-neutral-900 dark:text-neutral-100">
-      {/* Üst Başlık */}
-      <div>
+      {/* Üst Başlık & Veri İndirme */}
+      <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50">
           {ad ? ad : "Profil"}
         </h1>
+        <button
+          type="button"
+          onClick={verilerimiJsonIndir}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors shrink-0"
+        >
+          <Download className="w-3.5 h-3.5 text-neutral-400" />
+          <span>Verilerimi İndir</span>
+        </button>
       </div>
 
       <div className="space-y-4">
@@ -427,6 +439,8 @@ export function ProfilView({ git }: { git: (s: Section) => void }) {
           </section>
         ) : (
           <>
+            <WeeklyWeightChart />
+            <PersonalRecordsCard />
             <KisiselPanel />
             <HedeflerPanel />
             <KiloPanel />

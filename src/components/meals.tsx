@@ -10,9 +10,12 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  Star,
 } from "lucide-react";
 import { AiQuickMealModal } from "./aiQuickMealModal";
 import { FridgeRecipeModal } from "./fridgeRecipeModal";
+import { MealShortcuts } from "./mealShortcuts";
+import { useFavoriteMeals, favorilerdeVarMi } from "@/lib/favoriteMealsStore";
 import { ogunKaydetVeyaKuyrugaAl } from "@/lib/offlineQueue";
 
 interface BesinOgun {
@@ -36,8 +39,8 @@ interface TarananUrunBilgi {
 
 export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
   const hamOgunler = useOgun((s) => s.ogunler);
-  const ekleOgunler = useOgun((s) => s.ekleOgunler);
   const silOgun = useOgun((s) => s.silOgun);
+  const { favoriler, favoriDegistir } = useFavoriteMeals();
 
   const ogunler: BesinOgun[] = useMemo(
     () =>
@@ -511,6 +514,12 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
         )}
       </section>
 
+      {/* Hızlı Kısayollar: Favori Öğünler & Dünü Kopyala */}
+      <MealShortcuts
+        varsayilanOgunTipi={ogunTipi}
+        onBilgi={(mesaj) => setAiMesaj(mesaj)}
+      />
+
       {/* Manuel Ekleme Akordeon */}
       <details className="group rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4">
         <summary className="cursor-pointer text-xs font-medium text-neutral-600 dark:text-neutral-300 list-none flex items-center justify-between">
@@ -575,7 +584,9 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
           </p>
         ) : (
           <div className="divide-y divide-neutral-200/70 dark:divide-neutral-800">
-            {ogunler.map((item) => (
+            {ogunler.map((item) => {
+              const favoride = favorilerdeVarMi(favoriler, item.ad, item.kalori);
+              return (
               <div key={item.id} className="py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -596,16 +607,41 @@ export function MealsView({ git: _git }: { git?: (s: Section) => void }) {
                     <span>Y {item.yag}g</span>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => silOgun(item.id)}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 hover:text-rose-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0"
-                  aria-label="Öğünü sil"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      favoriDegistir({
+                        ad: item.ad,
+                        kalori: item.kalori,
+                        protein: item.protein,
+                        karb: item.karb,
+                        yag: item.yag,
+                        ogunTipi: item.ogunTipi,
+                      })
+                    }
+                    className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+                      favoride
+                        ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10"
+                        : "text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                    }`}
+                    aria-label={favoride ? "Favorilerden çıkar" : "Favorilere ekle"}
+                    title={favoride ? "Favorilerde" : "Favorilere kaydet"}
+                  >
+                    <Star className={`w-3.5 h-3.5 ${favoride ? "fill-current" : ""}`} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => silOgun(item.id)}
+                    className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 hover:text-rose-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                    aria-label="Öğünü sil"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

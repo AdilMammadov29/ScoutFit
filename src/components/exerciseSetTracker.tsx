@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Check, Plus, Trash2 } from "lucide-react";
-import { useWorkoutHistory, SetKaydi } from "../lib/workoutHistoryStore";
+import { useWorkoutHistory, SetKaydi, type EgzersizGecmisi } from "../lib/workoutHistoryStore";
+import { useFit } from "../lib/store";
+import { mevcutRekor, yeniRekorMu } from "../lib/personalRecords";
 
 interface Props {
   egzersizAdi: string;
@@ -10,6 +12,10 @@ interface Props {
 export function ExerciseSetTracker({ egzersizAdi, onKaydedildi }: Props) {
   const sonSet = useWorkoutHistory((s) => s.sonAglirlikGetir(egzersizAdi));
   const egzersizKaydet = useWorkoutHistory((s) => s.egzersizKaydet);
+  const antrenmanlar = useFit((s) => s.antrenmanlar);
+  const rawGecmis = useWorkoutHistory((s: any) => s.gecmis ?? s.kayitlar ?? s.egzersizler ?? []);
+  const gecmisListe: EgzersizGecmisi[] = Array.isArray(rawGecmis) ? rawGecmis : Object.values(rawGecmis || {});
+  const enIyi1RM = mevcutRekor(egzersizAdi, gecmisListe, antrenmanlar || []);
 
   const [setler, setSetler] = useState<SetKaydi[]>([
     { setNo: 1, agirlikKg: sonSet?.agirlikKg || 0, tekrar: sonSet?.tekrar || 0, tamamlandi: false },
@@ -50,7 +56,14 @@ export function ExerciseSetTracker({ egzersizAdi, onKaydedildi }: Props) {
     <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 p-3.5 space-y-3 font-sans">
       <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800 pb-2">
         <div>
-          <h4 className="text-xs font-bold text-neutral-900 dark:text-neutral-100">{egzersizAdi}</h4>
+          <div className="flex items-center gap-1.5">
+            <h4 className="text-xs font-bold text-neutral-900 dark:text-neutral-100">{egzersizAdi}</h4>
+            {setler.some((s) => yeniRekorMu(s.agirlikKg, s.tekrar, enIyi1RM)) && (
+              <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                Yeni Rekor
+              </span>
+            )}
+          </div>
           {sonSet && (
             <span className="text-[10px] font-mono text-neutral-400">
               Son Başarı: {sonSet.agirlikKg} kg × {sonSet.tekrar} tkr

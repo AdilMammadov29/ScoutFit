@@ -1,12 +1,13 @@
 import { create } from "zustand";
-import { adimTakibiniBaslat } from "./pedometer";
 import { useNotifications } from "./notificationStore";
+import { adimdanKalori } from "./stepCalories";
 
 export interface GunlukAktivite {
   tarih: string;
   adim: number;
   suMl: number;
   uykuSaat?: number | null;
+  yakilanKcal?: number;
 }
 
 export interface AktifAntrenman {
@@ -36,6 +37,8 @@ export interface ActivityState {
   antrenmanBitir: () => { sureDk: number; adim: number; mesafeKm: number; bolge: string } | null;
   antrenmanIptal: () => void;
   gunKontrol: () => void;
+  /** Yerel (Android) servisten gelen geçmiş günleri birleştirir; büyük adım değerini korur. */
+  gecmisBirlestir: (liste: { tarih: string; adim: number }[]) => void;
   istatistikleriGetir: () => {
     gunlukAdim: number;
     gunlukKm: string;
@@ -88,6 +91,7 @@ export const useActivity = create<ActivityState>((set, get) => {
         adim: yuklenen.bugunAdim ?? 0,
         suMl: yuklenen.bugunSuMl ?? 0,
         uykuSaat: yuklenen.bugunUykuSaat ?? null,
+        yakilanKcal: adimdanKalori(yuklenen.bugunAdim ?? 0),
       };
       gecmis = [eskiKayit, ...gecmis.filter((g: GunlukAktivite) => g.tarih !== yuklenen.sonTarih)].slice(0, 60);
     }
@@ -135,6 +139,7 @@ export const useActivity = create<ActivityState>((set, get) => {
           adim: s.bugunAdim,
           suMl: s.bugunSuMl,
           uykuSaat: s.bugunUykuSaat,
+          yakilanKcal: adimdanKalori(s.bugunAdim),
         };
         const yeniGecmis = [eskiKayit, ...s.haftalikGecmis.filter((g) => g.tarih !== sonTarih)].slice(0, 60);
         set({
@@ -145,6 +150,30 @@ export const useActivity = create<ActivityState>((set, get) => {
         });
         kaydetLocal({ bugunAdim: 0, bugunSuMl: 0, bugunUykuSaat: null });
       }
+    },
+
+    gecmisBirlestir: (liste) => {
+      if (!Array.isArray(liste) || liste.length === 0) return;
+      const bugun = yerelTarih();
+      const harita = new Map(get().haftalikGecmis.map((g) => [g.tarih, g]));
+      let degisti = false;
+      for (const { tarih, adim } of liste) {
+        if (!tarih || tarih >= bugun || !Number.isFinite(adim)) continue;
+        const mevcut = harita.get(tarih);
+        if (!mevcut) {
+          harita.set(tarih, { tarih, adim, suMl: 0, uykuSaat: null, yakilanKcal: adimdanKalori(adim) });
+          degisti = true;
+        } else if (adim > mevcut.adim) {
+          harita.set(tarih, { ...mevcut, adim, yakilanKcal: adimdanKalori(adim) });
+          degisti = true;
+        }
+      }
+      if (!degisti) return;
+      const yeniGecmis = Array.from(harita.values())
+        .sort((a, b) => (a.tarih < b.tarih ? 1 : -1))
+        .slice(0, 60);
+      set({ haftalikGecmis: yeniGecmis });
+      kaydetLocal({});
     },
 
     suEkle: (ml: number) => {
@@ -293,8 +322,10 @@ export const useActivity = create<ActivityState>((set, get) => {
   };
 });
 
-// Cihaz adım sensörünü dinler ve doğrudan bugunAdim'e yansıtır
-adimTakibiniBaslat((gelenAdim: number) => {
-  const store = useActivity.getState();
-  store.adimGuncelle(gelenAdim);
-});
+// Adım kaynağını başlat (Android servis / donanım sayacı / manuel).
+// Döngüsel içe aktarmayı önlemek için dinamik yükleniyor.
+if (typeof window !== "undefined") {
+  void import("./stepTracker").then((m) => m.adimTakibiniKur()).catch((e) => {
+    console.warn("[Adım] Takip başlatılamadı:", e);
+  });
+}

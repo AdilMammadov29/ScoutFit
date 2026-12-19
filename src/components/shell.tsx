@@ -1,3 +1,4 @@
+import { SplashScreen } from './SplashScreen';
 import React, { useState } from "react";
 import {
   CalendarDays,
@@ -15,6 +16,7 @@ import { CoachView } from "./coach";
 import { GoalView } from "./goal";
 import { SettingsModal } from "./settingsModal";
 import { OfflineSyncBanner } from "./offlineSyncBanner";
+import { UndoBar } from "./undoBar";
 
 export type Section = "today" | "train" | "meals" | "profile" | "coach" | "goal";
 
@@ -29,15 +31,15 @@ const SEKMELER = [
 export function Shell() {
   const [activeTab, setActiveTab] = useState<Section>("today");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
 
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex flex-col md:flex-row font-sans selection:bg-neutral-800 selection:text-white transition-colors duration-300">
+      {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
       {/* 1. MASAÜSTÜ SIDEBAR */}
       <aside className="hidden md:flex md:w-56 md:flex-col md:fixed md:inset-y-0 z-50 border-r border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-4">
         <div className="flex items-center gap-2.5 px-2 py-1">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 font-bold text-xs tracking-tight">
-            SF
-          </div>
+          <img src="/icon-192.png" alt="ScoutFit" className="h-7 w-7 rounded-lg object-cover" />
           <span className="text-sm font-semibold tracking-tight text-neutral-900 dark:text-neutral-50 leading-none">
             ScoutFit
           </span>
@@ -91,9 +93,7 @@ export function Shell() {
       <header className="md:hidden sticky top-0 z-40 border-b border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md pt-safe px-4 pb-2.5">
         <div className="mx-auto flex max-w-lg items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 font-bold text-xs tracking-tight">
-              SF
-            </div>
+            <img src="/icon-192.png" alt="ScoutFit" className="h-7 w-7 rounded-lg object-cover" />
             <span className="text-sm font-semibold tracking-tight text-neutral-900 dark:text-neutral-50 leading-none">
               ScoutFit
             </span>
@@ -160,6 +160,7 @@ export function Shell() {
       </nav>
 
       {/* ÇEVRİMDIŞI KUYRUK & OTOMATİK SENKRON BİLDİRİMİ */}
+      <UndoBar />
       <OfflineSyncBanner />
 
       {/* AYARLAR MODALI */}
@@ -169,3 +170,4 @@ export function Shell() {
 }
 
 export { Shell as ScoutApp };
+

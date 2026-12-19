@@ -11,6 +11,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebChromeClient;
+import com.scoutfit.app.steps.ScoutStepPlugin;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,19 +20,16 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(ScoutStepPlugin.class);
         super.onCreate(savedInstanceState);
 
-        // Runtime izinleri iste
         requestNeededPermissions();
 
-        // WebView hazır olunca WebChromeClient'ı ayarla
-        // (hemen erişmek crash'e sebep olabiliyor)
         try {
             WebView webView = this.bridge != null ? this.bridge.getWebView() : null;
             if (webView != null) {
                 setupWebChromeClient(webView);
             } else {
-                // WebView henüz yoksa biraz sonra tekrar dene
                 getWindow().getDecorView().postDelayed(() -> {
                     try {
                         if (this.bridge != null && this.bridge.getWebView() != null) {
@@ -49,14 +47,24 @@ public class MainActivity extends BridgeActivity {
 
     private void requestNeededPermissions() {
         List<String> permissions = new ArrayList<>();
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            permissions.add(Manifest.permission.CAMERA);
+        String[] base = new String[]{
+            Manifest.permission.CAMERA,
+            Manifest.permission.RECORD_AUDIO
+        };
+        for (String p : base) {
+            if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) {
+                permissions.add(p);
+            }
         }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            permissions.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) {
+                permissions.add(Manifest.permission.ACTIVITY_RECOGNITION);
+            }
         }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            permissions.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                permissions.add(Manifest.permission.POST_NOTIFICATIONS);
+            }
         }
         if (!permissions.isEmpty()) {
             ActivityCompat.requestPermissions(this, permissions.toArray(new String[0]), PERMISSION_REQ_CODE);

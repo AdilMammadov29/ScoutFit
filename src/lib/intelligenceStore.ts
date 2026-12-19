@@ -37,7 +37,10 @@ export const useIntelligence = create<IntelligenceState>()(
         set((state) => {
           const mevcut = state.gunlukSuMl[tarih] || 0;
           return {
-            gunlukSuMl: { ...state.gunlukSuMl, [tarih]: Math.min(6000, mevcut + miktar) },
+            gunlukSuMl: {
+              ...state.gunlukSuMl,
+              [tarih]: Math.max(0, Math.min(6000, mevcut + miktar)),
+            },
           };
         });
       },

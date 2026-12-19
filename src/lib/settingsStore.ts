@@ -6,6 +6,12 @@ export interface UserSettings {
   haptics: boolean;
   livePolyline: boolean;
   offlineSync: boolean;
+  /** Android: arka planda adım sayma (foreground service) */
+  stepTracking: boolean;
+  /** Adım hedefi ve dinlenme sayacı bildirimleri */
+  notifications: boolean;
+  /** Uyarılarda kısa ses ve titreşim */
+  alertSound: boolean;
 }
 
 interface SettingsState {
@@ -20,6 +26,9 @@ const DEFAULT_SETTINGS: UserSettings = {
   haptics: true,
   livePolyline: true,
   offlineSync: true,
+  stepTracking: true,
+  notifications: false,
+  alertSound: true,
 };
 
 function applyDOMTheme(theme: 'dark' | 'light') {

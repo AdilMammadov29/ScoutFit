@@ -13,7 +13,10 @@ import {
   Sliders,
   Smartphone,
   RotateCcw,
+  Download,
 } from "lucide-react";
+import { verilerimiJsonIndir } from "@/lib/dataExport";
+import { bildirimIzniIste } from "@/lib/alerts";
 
 interface SettingsModalProps {
   acik: boolean;
@@ -275,6 +278,78 @@ export function SettingsModal({ acik, kapat }: SettingsModalProps) {
           <div className="space-y-2">
             <div className="flex items-center justify-between rounded-xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 p-3">
               <div>
+                <p className="text-xs font-bold text-neutral-900 dark:text-neutral-100">Arka Planda Adım Takibi</p>
+                <p className="text-[11px] text-neutral-400">Uygulama kapalıyken sensörden adım say</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.stepTracking}
+                onClick={() => updateSetting("stepTracking", !settings.stepTracking)}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  settings.stepTracking ? "bg-emerald-600 dark:bg-emerald-500" : "bg-neutral-300 dark:bg-neutral-700"
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    settings.stepTracking ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 p-3">
+              <div>
+                <p className="text-xs font-bold text-neutral-900 dark:text-neutral-100">Bildirimler</p>
+                <p className="text-[11px] text-neutral-400">Adım hedefi ve dinlenme sayacı uyarıları</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.notifications}
+                onClick={async () => {
+                  if (!settings.notifications) {
+                    const izin = await bildirimIzniIste();
+                    updateSetting("notifications", izin);
+                  } else {
+                    updateSetting("notifications", false);
+                  }
+                }}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  settings.notifications ? "bg-emerald-600 dark:bg-emerald-500" : "bg-neutral-300 dark:bg-neutral-700"
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    settings.notifications ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 p-3">
+              <div>
+                <p className="text-xs font-bold text-neutral-900 dark:text-neutral-100">Uyarı Sesi ve Titreşim</p>
+                <p className="text-[11px] text-neutral-400">Dinlenme bitince kısa bip ve titreşim</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.alertSound}
+                onClick={() => updateSetting("alertSound", !settings.alertSound)}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  settings.alertSound ? "bg-emerald-600 dark:bg-emerald-500" : "bg-neutral-300 dark:bg-neutral-700"
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    settings.alertSound ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+            <div className="flex items-center justify-between rounded-xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 p-3">
+              <div>
                 <p className="text-xs font-bold text-neutral-900 dark:text-neutral-100">Sesli Geri Bildirim</p>
                 <p className="text-[11px] text-neutral-400">Kilometre ve süre sesli anonsları</p>
               </div>
@@ -329,6 +404,14 @@ export function SettingsModal({ acik, kapat }: SettingsModalProps) {
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={verilerimiJsonIndir}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 px-3 py-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-100 hover:border-emerald-500/40 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Verilerimi İndir</span>
+            </button>
             <button
               type="button"
               onClick={sor("Tüm antrenman geçmişi silinsin mi?", temizleAntrenman)}
