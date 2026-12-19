@@ -10,3 +10,6 @@ dist
 .env*
 
 *.code-workspace
+
+*.code-workspace
+android/.idea/
