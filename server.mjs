@@ -56,7 +56,7 @@ createServer(async (req, res) => {
       body: JSON.stringify({
         model: IZINLI_MODELLER.includes(girdi.model) ? girdi.model : IZINLI_MODELLER[0],
         messages: girdi.messages.slice(-30),
-        temperature: Number(girdi.temperature) || 0.5,
+        temperature: typeof girdi.temperature === "number" ? girdi.temperature : 0.5,
         max_tokens: Math.min(Math.max(Number(girdi.max_tokens) || 1024, 800), 2000),
         reasoning_effort: "low",
       }),
